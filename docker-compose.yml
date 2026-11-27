@@ -1,0 +1,14 @@
+services:
+  hissa:
+    build: .
+    container_name: hissa-voice-prototype
+    ports:
+      - "8000:8000"
+    environment:
+      HISSA_DB_PATH: /data/hissa.db
+    volumes:
+      - hissa_data:/data
+    restart: unless-stopped
+
+volumes:
+  hissa_data:

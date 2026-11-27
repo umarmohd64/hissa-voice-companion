@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f5f4ec" />
+  <meta name="description" content="HISSA is a multilingual voice-first shared ration companion prototype for migrant families." />
+  <title>HISSA — One family. One shared ration account.</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="HISSA home">
+        <span class="brand-mark">H</span>
+        <span class="brand-name">HISSA<span class="brand-dot">.</span><small>VOICE FOR EVERY HOUSEHOLD</small></span>
+      </a>
+      <div class="topbar-right">
+        <span class="demo-pill"><span class="pulse-dot"></span> DEMO MODE</span>
+        <span class="topbar-label">One family. Different languages. One shared account.</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="intro-row">
+        <div>
+          <p class="eyebrow">VOICE-FIRST CIVIC ACCESS</p>
+          <h1>Ration should travel.<br /><em>Understanding should too.</em></h1>
+          <p class="intro-copy">A shared voice ledger that helps family members in different places understand what has been collected and what the records say remains.</p>
+        </div>
+        <aside class="household-chip">
+          <span class="chip-icon">⌂</span>
+          <div><small>DEMO HOUSEHOLD</small><strong>Sita Devi Household</strong><span>HISSA-2048 · Uttar Pradesh</span></div>
+        </aside>
+      </section>
+
+      <section class="workspace" aria-label="HISSA application">
+        <section class="voice-panel panel">
+          <div class="panel-heading">
+            <div><p class="eyebrow">01 / TALK TO HISSA</p><h2>How can I help?</h2></div>
+            <span class="voice-live"><span></span> VOICE FIRST</span>
+          </div>
+
+          <div class="control-row">
+            <label class="field-label" for="memberSelect">WHO IS SPEAKING?</label>
+            <select id="memberSelect" aria-label="Choose household member">
+              <option value="ramesh">Ramesh Kumar · Worker · Surat</option>
+              <option value="sita">Sita Devi · Mother · Ballia</option>
+            </select>
+          </div>
+          <div class="control-row language-row">
+            <label class="field-label" for="languageSelect">SPEAKING LANGUAGE</label>
+            <select id="languageSelect" aria-label="Choose speaking language">
+              <option value="hi">हिन्दी · Hindi</option>
+              <option value="bho">भोजपुरी · Bhojpuri (Hindi recognition)</option>
+              <option value="mr">मराठी · Marathi</option>
+              <option value="en">English · India</option>
+            </select>
+          </div>
+
+          <div class="mic-stage">
+            <div class="mic-halo halo-one"></div><div class="mic-halo halo-two"></div>
+            <button id="micButton" class="mic-button" type="button" aria-label="Start speaking"><span class="mic-icon">🎙</span><span class="mic-button-text">TAP TO SPEAK</span></button>
+          </div>
+          <p id="listeningStatus" class="listening-status" aria-live="polite">Your microphone is ready. Speak naturally.</p>
+
+          <div class="transcript-box">
+            <div class="transcript-head"><span>WHAT HISSA HEARD</span><span id="recognitionMode">Browser voice input</span></div>
+            <p id="transcriptText" class="transcript-text">Your words will appear here…</p>
+          </div>
+
+          <form id="manualForm" class="manual-form" autocomplete="off">
+            <label for="manualInput">Voice not available? Try the same words here.</label>
+            <div class="manual-input-row"><input id="manualInput" type="text" placeholder="e.g. मैंने 8 किलो चावल लिया है" /><button type="submit">Send</button></div>
+          </form>
+
+          <div id="pendingCard" class="pending-card hidden" aria-live="polite">
+            <div class="pending-top"><span class="pending-icon">?</span><div><strong>Confirm this collection</strong><small>HISSA will save it only after you confirm.</small></div></div>
+            <p id="pendingSummary"></p>
+            <div class="pending-actions"><button id="confirmButton" class="button-primary" type="button">✓ Confirm & save</button><button id="cancelButton" class="button-quiet" type="button">Cancel</button></div>
+            <small class="voice-confirm-hint">You can also say “हाँ” / “हो” / “yes” into the microphone.</small>
+          </div>
+
+          <div class="reply-card" aria-live="polite">
+            <div class="reply-avatar">H</div>
+            <div class="reply-content"><div class="reply-label">HISSA SAYS</div><p id="responseText">Namaste! Choose your language and ask me about your family's ration, or tell me what you collected.</p><button id="replayButton" class="replay-button" type="button">▶ Hear again</button></div>
+          </div>
+
+          <div class="example-strip">
+            <div class="example-title">TRY A VOICE COMMAND</div>
+            <button class="example-command" data-example="record">“मैंने आज सूरत में 8 किलो चावल लिया है” <span>↗</span></button>
+            <button class="example-command" data-example="balance">“हमार परिवार के कतना राशन बाकी बा?” <span>↗</span></button>
+          </div>
+        </section>
+
+        <section class="account-panel">
+          <div class="account-header panel">
+            <div><p class="eyebrow">02 / SHARED HOUSEHOLD ACCOUNT</p><h2>One family, two locations</h2><p class="muted">Both members can speak in their preferred language.</p></div>
+            <button id="resetButton" class="reset-button" type="button" title="Clear family-reported demo entries">↻ Reset demo</button>
+          </div>
+
+          <div class="member-cards">
+            <article class="member-card"><div class="member-avatar worker-avatar">RK</div><div><strong>Ramesh Kumar</strong><span>Worker · Surat, Gujarat</span></div><span class="member-status">REMOTE</span></article>
+            <article class="member-card"><div class="member-avatar mother-avatar">SD</div><div><strong>Sita Devi</strong><span>Mother · Ballia, Uttar Pradesh</span></div><span class="member-status home-status">HOME</span></article>
+          </div>
+
+          <div class="balance-heading"><div><p class="eyebrow">MONTHLY DEMO ENTITLEMENT</p><h3>What the records show</h3></div><span class="illustrative-tag">ILLUSTRATIVE DATA</span></div>
+          <div class="balance-grid">
+            <article class="balance-card rice-card"><div class="grain-icon">◉</div><div class="grain-name">Rice <small>चावल · तांदूळ</small></div><div class="balance-value" id="riceOfficial">15 <small>kg</small></div><div class="balance-caption">Official demo balance</div><div class="balance-track"><span id="riceOfficialBar" style="width:60%"></span></div><div class="balance-subline"><span>Entitlement: 25 kg</span><span id="riceIssued">10 kg recorded</span></div><div class="reported-balance">Family-reported remaining <strong id="riceReported">25 kg</strong></div></article>
+            <article class="balance-card wheat-card"><div class="grain-icon">✳</div><div class="grain-name">Wheat <small>गेहूँ · गहू</small></div><div class="balance-value" id="wheatOfficial">5 <small>kg</small></div><div class="balance-caption">Official demo balance</div><div class="balance-track"><span id="wheatOfficialBar" style="width:50%"></span></div><div class="balance-subline"><span>Entitlement: 10 kg</span><span id="wheatIssued">5 kg recorded</span></div><div class="reported-balance">Family-reported remaining <strong id="wheatReported">10 kg</strong></div></article>
+          </div>
+
+          <div id="mismatchBanner" class="mismatch-banner hidden"><span class="warning-icon">!</span><div><strong>Difference needs verification</strong><p id="mismatchText">A family-reported amount differs from the simulated official transaction.</p></div></div>
+
+          <div class="ledger-panel panel">
+            <div class="ledger-title"><div><p class="eyebrow">03 / TRANSACTION LEDGER</p><h3>Recent activity</h3></div><span class="ledger-count" id="ledgerCount">0 entries</span></div>
+            <div class="ledger-section"><div class="ledger-section-title"><span class="legend-dot official-dot"></span> OFFICIAL DEMO RECORDS <small>SIMULATED</small></div><div id="officialList" class="transaction-list"></div></div>
+            <div class="ledger-section"><div class="ledger-section-title"><span class="legend-dot reported-dot"></span> FAMILY-REPORTED COLLECTIONS</div><div id="reportedList" class="transaction-list"><div class="empty-ledger">No family-reported collections yet. Speak to add one.</div></div></div>
+          </div>
+
+          <div class="safety-note"><span>ⓘ</span><p><strong>Prototype transparency:</strong> This build uses simulated household entitlements and ePoS records. It is not connected to ONORC or any government database. A difference is a prompt to verify, not proof of wrongdoing.</p></div>
+        </section>
+      </section>
+
+      <footer class="footer"><span>HISSA © 2026 · Built for Build for Bharata</span><span>Voice is the interface. Dignity is the outcome.</span></footer>
+    </main>
+  </div>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
