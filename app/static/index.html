@@ -6,13 +6,14 @@
   <meta name="theme-color" content="#f5f4ec" />
   <meta name="description" content="HISSA is a multilingual voice-first shared ration companion prototype for migrant families." />
   <title>HISSA — One family. One shared ration account.</title>
+  <link rel="icon" type="image/svg+xml" href="/static/logo.svg" />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
   <div class="app-shell">
     <header class="topbar">
       <a class="brand" href="/" aria-label="HISSA home">
-        <span class="brand-mark">H</span>
+        <img class="brand-mark" src="/static/logo.svg" alt="" width="46" height="46" />
         <span class="brand-name">HISSA<span class="brand-dot">.</span><small>VOICE FOR EVERY HOUSEHOLD</small></span>
       </a>
       <div class="topbar-right">
@@ -71,24 +72,25 @@
 
           <form id="manualForm" class="manual-form" autocomplete="off">
             <label for="manualInput">Voice not available? Try the same words here.</label>
-            <div class="manual-input-row"><input id="manualInput" type="text" placeholder="e.g. मैंने 8 किलो चावल लिया है" /><button type="submit">Send</button></div>
+            <div class="manual-input-row"><input id="manualInput" type="text" placeholder="e.g. 15 किलो चावल और 5 किलो गेहूँ लिया" /><button type="submit">Send</button></div>
           </form>
 
           <div id="pendingCard" class="pending-card hidden" aria-live="polite">
-            <div class="pending-top"><span class="pending-icon">?</span><div><strong>Confirm this collection</strong><small>HISSA will save it only after you confirm.</small></div></div>
-            <p id="pendingSummary"></p>
+            <div class="pending-top"><span class="pending-icon">?</span><div><strong>Please confirm this collection</strong><small>HISSA will save it only after you confirm.</small></div></div>
+            <div id="pendingSummary" class="pending-summary"></div>
             <div class="pending-actions"><button id="confirmButton" class="button-primary" type="button">✓ Confirm & save</button><button id="cancelButton" class="button-quiet" type="button">Cancel</button></div>
             <small class="voice-confirm-hint">You can also say “हाँ” / “हो” / “yes” into the microphone.</small>
           </div>
 
           <div class="reply-card" aria-live="polite">
-            <div class="reply-avatar">H</div>
-            <div class="reply-content"><div class="reply-label">HISSA SAYS</div><p id="responseText">Namaste! Choose your language and ask me about your family's ration, or tell me what you collected.</p><button id="replayButton" class="replay-button" type="button">▶ Hear again</button></div>
+            <img class="reply-avatar" src="/static/logo.svg" alt="" width="34" height="34" />
+            <div class="reply-content"><div class="reply-label">HISSA SAYS</div><p id="responseText">Namaste! Choose your language and ask me about your family's ration, or tell me what you collected.</p><button id="replayButton" class="replay-button" type="button">▶ Hear again</button><p id="voiceNotice" class="voice-notice hidden" role="status"></p></div>
           </div>
 
           <div class="example-strip">
             <div class="example-title">TRY A VOICE COMMAND</div>
             <button class="example-command" data-example="record">“मैंने आज सूरत में 8 किलो चावल लिया है” <span>↗</span></button>
+            <button class="example-command" data-example="multi">“I collected 15 kgs of rice and 5 kgs of wheat today” <span>↗</span></button>
             <button class="example-command" data-example="balance">“हमार परिवार के कतना राशन बाकी बा?” <span>↗</span></button>
           </div>
         </section>

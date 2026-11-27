@@ -7,9 +7,9 @@ A Round 2 prototype for **Build for Bharata**. HISSA extends the original idea: 
 ## Core end-to-end flow
 
 1. Choose the household member and speaking language.
-2. Speak a collection, for example: `मैंने आज सूरत में 8 किलो चावल लिया है`.
-3. HISSA extracts member, grain, quantity, date and location, then reads the interpreted values back.
-4. The user confirms before the entry is saved as **family-reported**.
+2. Speak a collection, for example: `मैंने आज सूरत में 8 किलो चावल लिया है` — or several items at once: `I collected 15 kgs of rice and 5 kgs of wheat today`.
+3. HISSA extracts member, every grain with its own quantity, date and location, then reads all interpreted values back in one confirmation.
+4. The user confirms before the entry is saved as **family-reported**; every item in the collection is saved together, or none are.
 5. HISSA compares the report with a matching simulated official record, if one exists.
 6. Ask how much ration remains. HISSA explains the official-demo balance separately from the balance calculated from family reports.
 
@@ -19,6 +19,8 @@ A Round 2 prototype for **Build for Bharata**. HISSA extends the original idea: 
 - Bhojpuri (uses Hindi speech recognition locale; recognises a small set of Bhojpuri phrases and returns Bhojpuri-style responses)
 - Marathi (`mr-IN`)
 - English (`en-IN`)
+
+Spoken replies are always written in the selected language (Hindi, Bhojpuri and Marathi replies contain no Latin text, because Indic voices skip Latin words and read only the digits). If the device has no `mr-IN` voice, HISSA reads Marathi with a Hindi voice, says numbers in Marathi, and shows a notice. If no Hindi or Marathi voice exists at all, the reply stays on screen and HISSA says that it cannot read it aloud, instead of speaking only the numbers. Installing a Marathi voice (for example in Windows *Settings → Time & language → Speech*, or using Microsoft Edge's online Marathi voice) gives fully native Marathi speech.
 
 This is a hackathon prototype, not a fully trained accent-robust speech model. Browser recognition availability and language quality vary by browser, operating system, microphone and network. The text fallback keeps the complete application flow testable if recognition is unavailable.
 
@@ -115,6 +117,7 @@ hissa-round2/
 │   ├── voice_engine.py
 │   └── static/
 │       ├── index.html
+│       ├── logo.svg
 │       ├── styles.css
 │       └── app.js
 ├── tests/
@@ -135,7 +138,7 @@ hissa-round2/
 ## Tests
 
 ```bash
-pip install pytest
+pip install pytest httpx
 pytest -q
 ```
 

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-labelledby="t">
+  <title id="t">HISSA – a shared ration grain, protected and spoken for</title>
+  <!-- Shield: protected entitlement and accountability -->
+  <path d="M24 2.5 41.5 8.6v14.2c0 10.5-7.2 18.7-17.5 22.7C13.7 41.5 6.5 33.3 6.5 22.8V8.6z" fill="#155d4e"/>
+  <path d="M24 2.5 41.5 8.6v14.2c0 10.5-7.2 18.7-17.5 22.7C13.7 41.5 6.5 33.3 6.5 22.8V8.6z" fill="none" stroke="#0e4d40" stroke-width="1"/>
+  <!-- Voice arcs: one shared voice from two places -->
+  <g fill="none" stroke="#bfe0d2" stroke-width="1.9" stroke-linecap="round">
+    <path d="M14.6 19.6c-1.7 2.8-1.7 5.6 0 8.4"/>
+    <path d="M11 17.2c-2.4 4.2-2.4 9.4 0 13.6" opacity=".6"/>
+    <path d="M33.4 19.6c1.7 2.8 1.7 5.6 0 8.4"/>
+    <path d="M37 17.2c2.4 4.2 2.4 9.4 0 13.6" opacity=".6"/>
+  </g>
+  <!-- Wheat ear: the ration, shared as one household -->
+  <g fill="#f2c84b">
+    <ellipse cx="24" cy="11.2" rx="2.1" ry="3.7"/>
+    <ellipse cx="19.9" cy="17.3" rx="2" ry="3.9" transform="rotate(-38 19.9 17.3)"/>
+    <ellipse cx="28.1" cy="17.3" rx="2" ry="3.9" transform="rotate(38 28.1 17.3)"/>
+    <ellipse cx="19.9" cy="24" rx="2" ry="3.9" transform="rotate(-38 19.9 24)"/>
+    <ellipse cx="28.1" cy="24" rx="2" ry="3.9" transform="rotate(38 28.1 24)"/>
+  </g>
+  <path d="M24 16v14" stroke="#f2c84b" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+  <!-- Trust tick: verified, never assumed -->
+  <path d="m18.6 33.4 4 3.9 7-7.6" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

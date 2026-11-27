@@ -108,54 +108,108 @@ def get_state() -> dict:
     }
 
 
-def _find_comparison(db: sqlite3.Connection, draft: dict) -> dict | None:
+def _find_comparison(db: sqlite3.Connection, commodity: str, location: str, transaction_date: str) -> dict | None:
     rows = db.execute(
         """SELECT id, quantity, location, transaction_date, shop_name, reference
            FROM official_transactions
            WHERE household_id=? AND commodity=?
            ORDER BY ABS(julianday(transaction_date) - julianday(?)) ASC, id DESC""",
-        (HOUSEHOLD["id"], draft["commodity"], draft["transaction_date"]),
+        (HOUSEHOLD["id"], commodity, transaction_date),
     ).fetchall()
     for row in rows:
-        if row["location"].lower() == draft["location"].lower():
-            day_gap = abs((date.fromisoformat(row["transaction_date"]) - date.fromisoformat(draft["transaction_date"])).days)
+        if row["location"].lower() == location.lower():
+            day_gap = abs((date.fromisoformat(row["transaction_date"]) - date.fromisoformat(transaction_date)).days)
             if day_gap <= 2:
                 return dict(row)
     return None
 
 
-def save_reported_transaction(draft: dict) -> dict:
-    if draft["commodity"] not in HOUSEHOLD["entitlements"]:
-        raise ValueError("Unknown commodity")
-    if float(draft["quantity"]) <= 0 or float(draft["quantity"]) > 100:
-        raise ValueError("Quantity must be between 0 and 100 kg")
-    member = next((m for m in HOUSEHOLD["members"] if m["id"] == draft["member_id"]), None)
+def normalise_items(draft: dict) -> list[dict]:
+    """Validate the ration items of a draft and merge repeats of the same grain.
+
+    Accepts the multi-item shape (``items``) and the legacy single ``commodity``/``quantity`` shape.
+    """
+    raw = draft.get("items")
+    if raw is None:
+        raw = [{"commodity": draft.get("commodity"), "quantity": draft.get("quantity")}]
+    if not isinstance(raw, list) or not raw:
+        raise ValueError("The collection has no ration items")
+
+    merged: dict[str, float] = {}
+    for item in raw:
+        if not isinstance(item, dict):
+            raise ValueError("Each ration item must have a commodity and quantity")
+        commodity = item.get("commodity")
+        if commodity not in HOUSEHOLD["entitlements"]:
+            raise ValueError("Unknown commodity")
+        try:
+            quantity = float(item.get("quantity"))
+        except (TypeError, ValueError):
+            raise ValueError("Quantity must be a number") from None
+        merged[commodity] = round(merged.get(commodity, 0.0) + quantity, 3)
+    for total in merged.values():
+        if not 0 < total <= 100:
+            raise ValueError("Quantity must be between 0 and 100 kg")
+    return [{"commodity": commodity, "quantity": quantity} for commodity, quantity in merged.items()]
+
+
+def save_reported_collection(draft: dict) -> dict:
+    """Save every item of one confirmed collection, or none of them if anything is invalid."""
+    items = normalise_items(draft)
+    member = next((m for m in HOUSEHOLD["members"] if m["id"] == draft.get("member_id")), None)
     if member is None:
         raise ValueError("Unknown household member")
+    location = draft.get("location")
+    if not isinstance(location, str) or not location.strip():
+        raise ValueError("Location is required")
+    try:
+        date.fromisoformat(str(draft.get("transaction_date")))
+    except ValueError:
+        raise ValueError("Transaction date must be YYYY-MM-DD") from None
+    transaction_date = str(draft["transaction_date"])
+    source_text = str(draft.get("source_text", ""))
+    language = str(draft.get("language", "hi"))
 
+    saved = []
     with _connect() as db:
-        comparison = _find_comparison(db, draft)
-        cursor = db.execute(
-            """INSERT INTO reported_transactions
-            (household_id, member_id, member_name, commodity, quantity, location, transaction_date, source_text, language)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-            (HOUSEHOLD["id"], member["id"], member["name"], draft["commodity"], float(draft["quantity"]),
-             draft["location"], draft["transaction_date"], draft["source_text"], draft.get("language", "hi")),
-        )
-        report_id = cursor.lastrowid
+        for item in items:
+            comparison = _find_comparison(db, item["commodity"], location, transaction_date)
+            cursor = db.execute(
+                """INSERT INTO reported_transactions
+                (household_id, member_id, member_name, commodity, quantity, location, transaction_date, source_text, language)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (HOUSEHOLD["id"], member["id"], member["name"], item["commodity"], item["quantity"],
+                 location, transaction_date, source_text, language),
+            )
+            difference = None
+            status = "awaiting_official_match"
+            if comparison:
+                difference = round(abs(float(comparison["quantity"]) - item["quantity"]), 2)
+                status = "matched" if difference == 0 else "needs_verification"
+            saved.append({
+                "id": cursor.lastrowid,
+                "status": status,
+                "difference": difference,
+                "official_match": comparison,
+                "reported": {
+                    "member_name": member["name"], "commodity": item["commodity"], "quantity": item["quantity"],
+                    "location": location, "transaction_date": transaction_date,
+                },
+            })
 
-    difference = None
-    status = "awaiting_official_match"
-    if comparison:
-        difference = round(abs(float(comparison["quantity"]) - float(draft["quantity"])), 2)
-        status = "matched" if difference == 0 else "needs_verification"
-    return {
-        "id": report_id,
-        "status": status,
-        "difference": difference,
-        "official_match": comparison,
-        "reported": {k: draft[k] for k in ["member_name", "commodity", "quantity", "location", "transaction_date"]},
-    }
+    statuses = {entry["status"] for entry in saved}
+    overall = next(
+        (s for s in ("needs_verification", "awaiting_official_match") if s in statuses), "matched"
+    )
+    return {"status": overall, "items": saved}
+
+
+def save_reported_transaction(draft: dict) -> dict:
+    """Save a single-item draft and return that item's result."""
+    result = save_reported_collection(draft)
+    if len(result["items"]) != 1:
+        raise ValueError("Use save_reported_collection for multi-item drafts")
+    return result["items"][0]
 
 
 def reset_reported_transactions() -> None:

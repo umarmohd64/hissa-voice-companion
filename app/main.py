@@ -8,8 +8,8 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from .database import get_state, init_db, reset_reported_transactions, save_reported_transaction
-from .voice_engine import parse_voice_command
+from .database import get_state, init_db, reset_reported_transactions, save_reported_collection
+from .voice_engine import describe_items, grain_label, member_label, parse_voice_command, place_label
 
 BASE_DIR = Path(__file__).resolve().parent
 app = FastAPI(
@@ -84,20 +84,80 @@ def _balance_reply(language: str, state_data: dict) -> str:
     )
 
 
+_HISTORY_TEXT = {
+    "en": ("Latest family-reported entries: ", "There are no family-reported entries yet. Demo official transactions are shown separately on the screen."),
+    "hi": ("परिवार द्वारा बताई गई हाल की प्रविष्टियाँ: ", "परिवार द्वारा बताई गई कोई प्रविष्टि अभी दर्ज नहीं है। सरकारी डेमो लेन-देन स्क्रीन पर अलग दिखाए गए हैं।"),
+    "bho": ("परिवार के बतावल नया जानकारी: ", "परिवार के बतावल कवनो जानकारी अभी दर्ज नइखे। सरकारी डेमो लेन-देन नीचे अलग देखावल गइल बा।"),
+    "mr": ("कुटुंबाने सांगितलेल्या अलीकडील नोंदी: ", "अजून कुटुंबाने सांगितलेली कोणतीही नोंद नाही. अधिकृत डेमो व्यवहार खाली वेगळे दाखवले आहेत."),
+}
+
+
 def _history_reply(language: str, state_data: dict) -> str:
+    lang = language if language in _HISTORY_TEXT else "hi"
+    prefix, empty = _HISTORY_TEXT[lang]
     records = []
     for row in state_data["reported_transactions"][:3]:
-        grain = "rice" if row["commodity"] == "rice" else "wheat"
-        records.append(f"{row['quantity']:g} kg {grain} - {row['member_name']} - {row['location']}")
+        items = describe_items(lang, [{"commodity": row["commodity"], "quantity": row["quantity"]}])
+        member = member_label(lang, row["member_id"], row["member_name"])
+        records.append(f"{items}, {member}, {place_label(lang, row['location'])}")
     if not records:
-        if language == "mr":
-            return "अजून कुटुंबाने सांगितलेली कोणतीही नोंद नाही. अधिकृत डेमो व्यवहार खाली वेगळे दाखवले आहेत."
-        if language == "bho":
-            return "परिवार के बतावल कवनो जानकारी अभी दर्ज नइखे। सरकारी डेमो लेन-देन नीचे अलग देखावल गइल बा।"
-        if language == "en":
-            return "There are no family-reported entries yet. Demo official transactions are shown separately on the screen."
-        return "परिवार द्वारा बताई गई कोई प्रविष्टि अभी दर्ज नहीं है। सरकारी डेमो लेन-देन स्क्रीन पर अलग दिखाए गए हैं।"
-    return "Latest family-reported entries: " + "; ".join(records) + "."
+        return empty
+    return prefix + "; ".join(records) + "."
+
+
+_SAVED_TEXT = {
+    "en": {
+        "saved": "Your family-reported collection is saved: {items}. It is compared with the available simulated official record.",
+        "diff": "For {grain}, the demo official record shows {official:g} kilograms, while the family report says {reported:g} kilograms. Difference: {difference:g} kilograms.",
+        "match": "For {grain}, the amount matches the demo official record.",
+        "unmatched": "No matching simulated official transaction was found for {grain}, so it is still family-reported and unverified.",
+        "advice": "Please verify any difference with the receipt or the fair-price shop. A difference is not proof of wrongdoing.",
+    },
+    "hi": {
+        "saved": "आपकी बताई हुई राशन प्रविष्टि दर्ज हो गई है: {items}। इसकी तुलना उपलब्ध डेमो सरकारी रिकॉर्ड से की गई है।",
+        "diff": "{grain} के लिए डेमो सरकारी रिकॉर्ड में {official:g} किलो है, जबकि परिवार ने {reported:g} किलो बताया है। {difference:g} किलो का अंतर है।",
+        "match": "{grain} की मात्रा डेमो सरकारी रिकॉर्ड से मेल खाती है।",
+        "unmatched": "{grain} के लिए कोई मेल खाता डेमो सरकारी लेन-देन नहीं मिला, इसलिए यह अभी परिवार द्वारा बताई गई, असत्यापित प्रविष्टि है।",
+        "advice": "अंतर होने पर रसीद या राशन दुकान से जाँच करें। यह गड़बड़ी का प्रमाण नहीं है।",
+    },
+    "bho": {
+        "saved": "रउरा बतावल राशन दर्ज हो गइल बा: {items}। एकर तुलना उपलब्ध डेमो सरकारी रिकॉर्ड से कइल गइल बा।",
+        "diff": "{grain} खातिर डेमो सरकारी रिकॉर्ड में {official:g} किलो बा, जबकि परिवार {reported:g} किलो बतवले बा। {difference:g} किलो के अंतर बा।",
+        "match": "{grain} के मात्रा डेमो सरकारी रिकॉर्ड से मेल खात बा।",
+        "unmatched": "{grain} खातिर मेल खात डेमो सरकारी लेन-देन ना मिलल, एही से ई अभी परिवार के बतावल, बिना जाँचल जानकारी बा।",
+        "advice": "अंतर होखे त रसीद भा राशन दुकान से जाँच करीं। ई गड़बड़ी के सबूत नइखे।",
+    },
+    "mr": {
+        "saved": "तुम्ही सांगितलेली रेशनची नोंद जतन केली आहे: {items}. तिची उपलब्ध डेमो अधिकृत नोंदीशी तुलना केली आहे.",
+        "diff": "{grain}: डेमो अधिकृत नोंदीत {official:g} किलो आहे, तर कुटुंबाने {reported:g} किलो सांगितले. फरक {difference:g} किलो आहे.",
+        "match": "{grain}: प्रमाण डेमो अधिकृत नोंदीशी जुळते.",
+        "unmatched": "{grain}: जुळणारा डेमो अधिकृत व्यवहार आढळला नाही, त्यामुळे ही नोंद अजून कुटुंबाने सांगितलेली आणि पडताळणी न झालेली आहे.",
+        "advice": "फरक असल्यास पावती किंवा रास्त भाव दुकानाकडून पडताळणी करा. हा गैरप्रकाराचा पुरावा नाही.",
+    },
+}
+
+
+def _saved_reply(language: str, result: dict) -> str:
+    lang = language if language in _SAVED_TEXT else "hi"
+    text = _SAVED_TEXT[lang]
+    reported = [entry["reported"] for entry in result["items"]]
+    sentences = [text["saved"].format(items=describe_items(lang, reported))]
+    needs_advice = False
+    for entry in result["items"]:
+        grain = grain_label(lang, entry["reported"]["commodity"])
+        if entry["status"] == "needs_verification":
+            needs_advice = True
+            sentences.append(text["diff"].format(
+                grain=grain, official=entry["official_match"]["quantity"],
+                reported=entry["reported"]["quantity"], difference=entry["difference"],
+            ))
+        elif entry["status"] == "matched":
+            sentences.append(text["match"].format(grain=grain))
+        else:
+            sentences.append(text["unmatched"].format(grain=grain))
+    if needs_advice:
+        sentences.append(text["advice"])
+    return " ".join(sentences)
 
 
 @app.post("/api/command")
@@ -123,38 +183,16 @@ def command(request: CommandRequest):
 @app.post("/api/confirm")
 def confirm(request: ConfirmRequest):
     draft = request.draft
-    required = {"member_id", "member_name", "commodity", "quantity", "location", "transaction_date", "source_text"}
+    required = {"member_id", "member_name", "location", "transaction_date", "source_text"}
     if not required.issubset(draft.keys()):
         raise HTTPException(status_code=400, detail="The collection details are incomplete")
     try:
-        result = save_reported_transaction(draft)
+        result = save_reported_collection(draft)
     except (ValueError, TypeError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    language = draft.get("language", "hi")
-    response = {
-        "en": "Your family-reported collection is saved. It is compared with the available simulated official record.",
-        "hi": "आपकी बताई हुई राशन प्रविष्टि दर्ज हो गई है। इसकी तुलना उपलब्ध डेमो सरकारी रिकॉर्ड से की गई है।",
-        "bho": "रउरा बतावल राशन दर्ज हो गइल बा। एकर तुलना उपलब्ध डेमो सरकारी रिकॉर्ड से कइल गइल बा।",
-        "mr": "तुम्ही सांगितलेली रेशनची नोंद जतन केली आहे. तिची उपलब्ध डेमो अधिकृत नोंदीशी तुलना केली आहे.",
-    }.get(language, "आपकी बताई हुई राशन प्रविष्टि दर्ज हो गई है।")
-    if result["status"] == "needs_verification":
-        official_qty = result["official_match"]["quantity"]
-        reported_qty = result["reported"]["quantity"]
-        difference = result["difference"]
-        if language == "en":
-            response += f" The demo official record shows {official_qty:g} kg, while the family report says {reported_qty:g} kg. Difference: {difference:g} kg. Please verify it with the receipt or the fair-price shop; this is not proof of wrongdoing."
-        elif language == "mr":
-            response += f" डेमो अधिकृत नोंदीत {official_qty:g} किलो आहे, तर कुटुंबाने {reported_qty:g} किलो सांगितले. फरक {difference:g} किलो आहे. पावती किंवा रास्त भाव दुकानाकडून पडताळणी करा; हा गैरप्रकाराचा पुरावा नाही."
-        elif language == "bho":
-            response += f" डेमो सरकारी रिकॉर्ड में {official_qty:g} किलो बा, जबकि परिवार {reported_qty:g} किलो बतवले बा। {difference:g} किलो के अंतर बा। रसीद भा राशन दुकान से जाँच करीं; ई गड़बड़ी के सबूत नइखे।"
-        else:
-            response += f" डेमो सरकारी रिकॉर्ड में {official_qty:g} किलो है, जबकि परिवार ने {reported_qty:g} किलो बताया है। {difference:g} किलो का अंतर है। रसीद या राशन दुकान से जाँच करें; यह गड़बड़ी का प्रमाण नहीं है।"
-    elif result["status"] == "awaiting_official_match":
-        response += " No matching simulated official transaction was found, so this entry is still family-reported and unverified."
-
-    updated = get_state()
-    return {"result": result, "response": response, "state": updated}
+    response = _saved_reply(draft.get("language", "hi"), result)
+    return {"result": result, "response": response, "state": get_state()}
 
 
 @app.post("/api/reset")
