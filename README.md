@@ -1,6 +1,6 @@
 # HISSA — Voice-first shared ration companion
 
-A Round 2 prototype for **Build for Bharata**. HISSA extends the original idea: a worker and family members in different locations can speak in their preferred language to maintain a shared household record of ration collections and understand the difference between family-reported quantities and available official records.
+A Round 2 prototype for **India Runs on Voice** (Build for *Bharat*), the Scaler × Wispr hackathon. HISSA extends the original idea: a worker and family members in different locations can speak in their preferred language to maintain a shared household record of ration collections and understand the difference between family-reported quantities and available official records.
 
 > **Prototype boundary:** This application uses a small, illustrative household entitlement and simulated ePoS transactions. It is not connected to ONORC, Mera Ration, Aadhaar, a state PDS system, or any government API. A mismatch is a prompt to verify, not proof of wrongdoing.
 
@@ -144,4 +144,4 @@ pytest -q
 
 ---
 
-Built for Build for Bharata · Project: HISSA · Theme: Civic Services
+Built for India Runs on Voice · Build for *Bharat* · Project: HISSA · Theme: Civic Services
