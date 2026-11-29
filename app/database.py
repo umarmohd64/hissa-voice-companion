@@ -57,8 +57,16 @@ def init_db() -> None:
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         )""")
         count = db.execute("SELECT COUNT(*) AS n FROM official_transactions WHERE household_id=?", (HOUSEHOLD["id"],)).fetchone()["n"]
-        if count == 0:
-            today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
+        today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
+        if count:
+            # Simulated records are re-dated on every start so a persisted database never drifts out of the
+            # comparison window (a report is only matched to an official record within 2 days).
+            for reference, offset in (("DEMO-EPOS-1001", 0), ("DEMO-EPOS-1002", 1)):
+                db.execute(
+                    "UPDATE official_transactions SET transaction_date=? WHERE household_id=? AND reference=?",
+                    ((today - timedelta(days=offset)).isoformat(), HOUSEHOLD["id"], reference),
+                )
+        else:
             db.executemany(
                 """INSERT INTO official_transactions
                 (household_id, commodity, quantity, location, transaction_date, shop_name, reference)

@@ -29,7 +29,7 @@ This is a hackathon prototype, not a fully trained accent-robust speech model. B
 Requirements: Docker Desktop or Docker Engine with the Compose plugin.
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/hissa-voice-companion.git
+git clone https://github.com/umarmohd64/hissa-voice-companion.git
 cd hissa-voice-companion
 docker compose up --build
 ```
@@ -122,6 +122,7 @@ hissa-round2/
 │       └── app.js
 ├── tests/
 │   └── test_voice_engine.py
+├── .env.example
 ├── Dockerfile
 ├── docker-compose.yml
 ├── requirements.txt

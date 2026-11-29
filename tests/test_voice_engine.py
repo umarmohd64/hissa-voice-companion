@@ -151,6 +151,28 @@ def test_report_reset_does_not_delete_official_demo_records(monkeypatch, tmp_pat
     assert len(state["official_transactions"]) == 2
 
 
+def test_stale_demo_records_are_redated_so_comparison_still_works(monkeypatch, tmp_path):
+    import sqlite3
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from app import database
+
+    path = str(tmp_path / "hissa-stale.db")
+    monkeypatch.setattr(database, "DB_PATH", path)
+    database.init_db()
+    with sqlite3.connect(path) as db:  # simulate a database created days ago
+        db.execute("UPDATE official_transactions SET transaction_date='2026-01-01'")
+    database.init_db()  # app restart
+
+    today = datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat()
+    saved = database.save_reported_transaction({
+        "member_id": "ramesh", "member_name": "Ramesh Kumar", "commodity": "rice", "quantity": 8,
+        "location": "Surat", "transaction_date": today, "source_text": "x", "language": "en",
+    })
+    assert saved["status"] == "needs_verification" and saved["difference"] == 2
+    assert len(database.get_state()["official_transactions"]) == 2
+
+
 def test_multi_item_flow_saves_nothing_until_confirmed_then_saves_every_item(monkeypatch, tmp_path):
     pytest.importorskip("httpx")
     from fastapi.testclient import TestClient
