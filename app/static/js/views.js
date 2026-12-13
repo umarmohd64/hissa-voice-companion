@@ -190,7 +190,7 @@ export function pending(d, kind, loc) {
   }
   const title = { collection: t('confirm_title'), undo: t('undo_title'), correction: t('fix_title') }[kind] || t('confirm_title');
   const yes = { collection: t('confirm_btn'), undo: t('remove_btn'), correction: t('change_btn') }[kind];
-  const warn = (d.warnings || []).map((w) => `<div class="warnbox">${icon('alert')}<span>${w.id === 'over' ? t('ins_over', { grain: esc(grainTitle(w.commodity)), over: fmt(w.over) }) : '!'}</span></div>`).join('');
+  const warn = (d.warnings || []).map((w) => `<div class="warnbox">${icon('alert')}<span>${w.id === 'over' ? t('ins_over', { grain: esc(grainTitle(w.commodity)), over: fmt(w.over) }) : t('warn_dup')}</span></div>`).join('');
   const rows = d.items.map((i) => `<li><b>${fmt(i.quantity)}</b><span>${t('kg')} · ${esc(grainTitle(i.commodity))}</span><em>${esc(grainName(i.commodity, 'en') === grainName(i.commodity) ? '' : grainName(i.commodity, 'en'))}</em></li>`).join('');
   return `<div class="pending-head"><span class="pending-icon">${icon('check')}</span><div><strong>${esc(title)}</strong><small>${t('confirm_sub')}</small></div></div>
     <ul class="items">${rows}</ul>

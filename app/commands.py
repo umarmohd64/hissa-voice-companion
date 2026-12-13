@@ -33,19 +33,21 @@ class Cmd:
 ADD_VERBS = [
     "add", "include", "register", "enrol*", "new member", "जोड़", "जोडा", "जोडू", "जोडून", "जोड", "शामिल", "नया सदस्य", "नई सदस्य", "नवीन सदस्य", "नवा सदस्य",
     "ઉમેર", "નવો સભ્ય", "যোগ", "নতুন সদস্য", "சேர்", "புதிய உறுப்பினர்", "చేర్", "కొత్త సభ్య",
+    "jodo", "jodna", "jodiye", "jodein", "shamil",  # Hinglish
 ]
 MEMBER_WORDS = [
     "member", "family", "household", "relative", "सदस्य", "परिवार", "कुटुंब", "घर में", "સભ્ય", "પરિવાર", "সদস্য", "পরিবার", "உறுப்பினர்", "குடும்ப", "సభ్య", "కుటుంబ",
+    "parivar", "sadasya", "ghar mein", "kutumb",
 ]
 ROLES = {
-    "Wife": ["wife", "पत्नी", "पत्नि", "बीवी", "घरवाली", "बायको", "पत्नीला"],
-    "Husband": ["husband", "पति", "नवरा", "घरवाले"],
-    "Mother": ["mother", "mom", "mummy", "माँ", "मां", "माता", "आई", "मम्मी"],
-    "Father": ["father", "dad", "papa", "पिता", "पिताजी", "पापा", "वडील", "बाबा"],
-    "Son": ["son", "बेटा", "मुलगा", "लड़का"],
-    "Daughter": ["daughter", "बेटी", "मुलगी", "लड़की"],
-    "Brother": ["brother", "भाई", "भाऊ"],
-    "Sister": ["sister", "बहन", "बहिण", "ताई"],
+    "Wife": ["wife", "patni", "biwi", "पत्नी", "पत्नि", "बीवी", "घरवाली", "बायको", "पत्नीला"],
+    "Husband": ["husband", "pati", "पति", "नवरा", "घरवाले"],
+    "Mother": ["mother", "maa", "mata", "ammi", "mom", "mummy", "माँ", "मां", "माता", "आई", "मम्मी"],
+    "Father": ["father", "pita", "pitaji", "abba", "dad", "papa", "पिता", "पिताजी", "पापा", "वडील", "बाबा"],
+    "Son": ["son", "beta", "बेटा", "मुलगा", "लड़का"],
+    "Daughter": ["daughter", "beti", "बेटी", "मुलगी", "लड़की"],
+    "Brother": ["brother", "bhai", "भाई", "भाऊ"],
+    "Sister": ["sister", "behen", "bahan", "बहन", "बहिण", "ताई"],
     "Worker": ["worker", "मज़दूर", "मजदूर", "कामगार"],
 }
 ROLE_WORDS = {w for ws in ROLES.values() for w in ws}
@@ -54,11 +56,12 @@ NAME_STOP = set("""
 add a an the new member members family household to in into at from called named name is my our please also include join lives live living works
 work working who with and for of can you would could will adding person someone relative her his their it this that as she he they register enroll
 enrol now again kindly want wanna need like i me we us member's here there new one more another put list note enter make save record keep get bring invite welcome onto on up
+naya nayi naye karo kar karna kijiye dijiye kijie dein do mein me ko ka ki ke se ek aur bhi parivar sadasya jodo jodna jodiye jodein shamil mera meri mere hamare hamari kripya naam hai hain
 जोड़ो जोड़ें जोड़ जोड़िए जोड़ना जोड़कर दो कर करो करें करना को में मे का की के से नया नई नाम है हैं मेरा मेरी मेरे हमारे हमारी कृपया सदस्य परिवार घर रहता रहती रहते
 काम करता करती एक और भी शामिल मुझे चाहता चाहती चाहिए उसका उसकी इनका इनकी ये यह वो वह नाम का
 जोडा जोडू जोडून जोडायचा जोडायची ला ना मध्ये मधे चा ची चे नवीन नवा नाव आहे माझा माझी माझे आमच्या सदस्य कुटुंब कुटुंबात घर राहतो राहते करतो करते आणि पण समाविष्ट मला हवा हवी तिचे त्याचे ही हा
 """.split()) | ROLE_WORDS
-LOCATIVE = {"में", "मे", "मध्ये", "मधे", "पर", "वर"}
+LOCATIVE = {"में", "मे", "मध्ये", "मधे", "पर", "वर", "mein", "me"}
 
 LANG_NAMES = {
     "en": ["english", "अंग्रेज़ी", "अंग्रेजी", "इंग्लिश", "इंग्रजी", "અંગ્રેજી", "ইংরেজি", "ஆங்கிலம்", "ఇంగ్లీష్"],
@@ -72,7 +75,7 @@ LANG_NAMES = {
 }
 LANG_CUES = [
     "speak", "talk", "language", "switch", "change", "reply", "answer", "respond", "बोलो", "बोलें", "बोलिए", "बोलिये", "भाषा", "बात करो", "बात कीजिए", "बदलो", "बदलें",
-    "बोला", "બોલો", "ભાષા", "ভাষা", "কথা বলুন", "বলুন", "மொழி", "பேசு", "భాష", "మాట్లాడ", " in ",
+    "बोला", "બોલો", "ભાષા", "ভাষা", "কথা বলুন", "বলুন", "மொழி", "பேசு", "భాష", "మాట్లాడ", " in ", "bolo", "bolna", "baat", "bhasha", "bhaasha",
 ]
 
 CALL_VERBS = ["call", "phone", "dial", "ring", "कॉल", "फोन", "फ़ोन", "डायल", "कोल", "કોલ", "ફોન", "কল", "ফোন", "அழை", "கால்", "కాల్", "ఫోన్", "बात करा"]

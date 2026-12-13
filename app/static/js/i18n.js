@@ -61,6 +61,7 @@ const EN = {
   err_insecure: 'The microphone only works on a secure (https) link. Open the https address of this app, or type below.',
   ct_add_member: 'Add family member', ct_call: 'Call the helpline', ct_whatsapp: 'Send on WhatsApp', ct_entitlement: 'Change monthly share', ct_reset: 'Clear my entries', cb_add_member: 'Add member', cb_call: 'Call now', cb_whatsapp: 'Open WhatsApp', cb_entitlement: 'Update share', cb_reset: 'Clear entries', w_speak: 'Speak to start', w_hint: 'Say: try the demo, create a household, or join with a code.', fab_label: 'Speak',
   chip_caps: 'What can I say?',
+  warn_dup: 'A similar entry was saved a few minutes ago. Check it is not a repeat before confirming.',
 };
 
 const HI = {
@@ -124,6 +125,7 @@ const HI = {
   err_insecure: 'माइक सिर्फ़ सुरक्षित (https) लिंक पर चलता है। ऐप का https पता खोलें, या नीचे लिखें।',
   ct_add_member: 'परिवार में सदस्य जोड़ें', ct_call: 'हेल्पलाइन पर कॉल', ct_whatsapp: 'व्हाट्सऐप पर भेजें', ct_entitlement: 'मासिक हिस्सा बदलें', ct_reset: 'मेरी प्रविष्टियाँ साफ़ करें', cb_add_member: 'सदस्य जोड़ें', cb_call: 'अभी कॉल करें', cb_whatsapp: 'व्हाट्सऐप खोलें', cb_entitlement: 'हिस्सा बदलें', cb_reset: 'साफ़ करें', w_speak: 'बोलकर शुरू करें', w_hint: 'बोलिए: डेमो आज़माओ, परिवार बनाओ, या कोड से जुड़ो।', fab_label: 'बोलिए',
   chip_caps: 'मैं क्या बोल सकता हूँ?',
+  warn_dup: 'कुछ मिनट पहले ऐसी ही प्रविष्टि सहेजी गई थी। पक्का करने से पहले देख लें कि यह दोहराव तो नहीं।',
 };
 
 const MR = {
@@ -187,6 +189,7 @@ const MR = {
   err_insecure: 'माइक फक्त सुरक्षित (https) लिंकवर चालतो. अॅपचा https पत्ता उघडा, किंवा खाली लिहा.',
   ct_add_member: 'कुटुंबात सदस्य जोडा', ct_call: 'हेल्पलाइनला कॉल', ct_whatsapp: 'व्हॉट्सअॅपवर पाठवा', ct_entitlement: 'मासिक हिस्सा बदला', ct_reset: 'माझ्या नोंदी साफ करा', cb_add_member: 'सदस्य जोडा', cb_call: 'आत्ता कॉल करा', cb_whatsapp: 'व्हॉट्सअॅप उघडा', cb_entitlement: 'हिस्सा बदला', cb_reset: 'साफ करा', w_speak: 'बोलून सुरू करा', w_hint: 'म्हणा: डेमो वापरून पहा, कुटुंब तयार करा, किंवा कोडने जोडा.', fab_label: 'बोला',
   chip_caps: 'मी काय बोलू शकतो?',
+  warn_dup: 'काही मिनिटांपूर्वी अशीच नोंद जतन केली होती. पक्की करण्यापूर्वी ती पुनरावृत्ती नाही ना ते पाहा.',
 };
 
 // Core voice flow only; every other key falls back to English.

@@ -54,6 +54,28 @@ def test_commands_are_detected(text, expected):
     assert expected.items() <= got.as_dict().items(), got.as_dict()
 
 
+@pytest.mark.parametrize("text,expected", [
+    ("naya member add karo Priya Pune mein", {"cmd": "add_member", "name": "Priya", "location": "Pune"}),
+    ("parivar mein Priya ko Pune mein jodo", {"cmd": "add_member", "name": "Priya", "location": "Pune"}),
+    ("meri beti Anita ko add karo Delhi mein", {"cmd": "add_member", "name": "Anita", "role": "Daughter", "location": "Delhi"}),
+    ("helpline ko call karo", {"cmd": "call"}),
+    ("hindi mein bolo", {"cmd": "language", "language": "hi"}),
+])
+def test_hinglish_commands(text, expected):
+    got = commands.detect(text, MEMBERS)
+    assert got is not None and expected.items() <= got.as_dict().items(), got
+
+
+@pytest.mark.parametrize("text,items", [
+    ("mujhe 15 kilo chawal mila Surat mein", [("rice", 15)]),
+    ("kal 10 kilo chawal aur 5 kilo gehun liya", [("rice", 10), ("wheat", 5)]),
+])
+def test_hinglish_ration_entries(db, text, items):
+    out = run(text, "hi")
+    assert out["intent"] == "confirm_collection"
+    assert [(i["commodity"], i["quantity"]) for i in out["draft"]["items"]] == items
+
+
 @pytest.mark.parametrize("text", [
     "I collected 15 kg rice and 5 kg wheat", "how much is left", "add 5 kg rice", "I am collecting 10 kg rice in Surat", "what is 5 plus 3",
     "undo the last entry", "मैंने 8 किलो चावल लिया", "show the family", "the shopkeeper gave less rice", "call me later when rice arrives",
