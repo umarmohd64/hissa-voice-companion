@@ -1,132 +1,129 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#f5f4ec" />
-  <meta name="description" content="HISSA is a multilingual voice-first shared ration companion prototype for migrant families." />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#155d4e" />
+  <meta name="description" content="HISSA is a voice-first shared ration companion for migrant families in India: speak in your language, confirm, and see what is left." />
   <title>HISSA — One family. One shared ration account.</title>
   <link rel="icon" type="image/svg+xml" href="/static/logo.svg" />
+  <link rel="preload" href="/static/fonts/Manrope.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/static/fonts/DMSans.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
-<body>
-  <div class="app-shell">
-    <header class="topbar">
-      <a class="brand" href="/" aria-label="HISSA home">
-        <img class="brand-mark" src="/static/logo.svg" alt="" width="46" height="46" />
-        <span class="brand-name">HISSA<span class="brand-dot">.</span><small>VOICE FOR EVERY HOUSEHOLD</small></span>
-      </a>
-      <div class="topbar-right">
-        <span class="demo-pill"><span class="pulse-dot"></span> DEMO MODE</span>
-        <span class="topbar-label">One family. Different languages. One shared account.</span>
+<body data-theme="auto" data-view="talk" data-tab="overview">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></symbol>
+      <symbol id="i-list" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></symbol>
+      <symbol id="i-users" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+      <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><line x1="4.93" y1="4.93" x2="9.17" y2="9.17"/><line x1="14.83" y1="14.83" x2="19.07" y2="19.07"/><line x1="14.83" y1="9.17" x2="19.07" y2="4.93"/><line x1="4.93" y1="19.07" x2="9.17" y2="14.83"/></symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+      <symbol id="i-undo" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+      <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></symbol>
+      <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></symbol>
+      <symbol id="i-zap" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
+      <symbol id="i-volume" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></symbol>
+      <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></symbol>
+      <symbol id="i-send" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></symbol>
+      <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
+      <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></symbol>
+      <symbol id="i-whatsapp" viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.7-5.3A8.5 8.5 0 1 1 21 11.5z"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="bg" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
+
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="HISSA"><img class="logo" src="/static/logo.svg" alt="" width="40" height="40" /><span class="wordmark">HISSA<i>.</i></span></a>
+    <div class="top-actions">
+      <button id="hhPill" class="chip chip-btn" type="button"><svg class="ico"><use href="#i-users"/></svg><span id="hhName"></span></button>
+      <button id="langBtn" class="chip chip-btn" type="button"><svg class="ico"><use href="#i-globe"/></svg><span id="langLabel"></span></button>
+      <button id="settingsBtn" class="icon-btn" type="button"><svg class="ico"><use href="#i-sliders"/></svg></button>
+    </div>
+  </header>
+
+  <main class="shell" id="app" hidden>
+    <section class="view view-talk" id="viewTalk">
+      <div class="hero">
+        <span id="demoBadge" class="badge subtle"></span>
+        <h1 id="hello"></h1>
+        <label class="speaker-pick"><span id="speakingAs"></span><span class="select-wrap"><select id="memberSelect"></select><svg class="ico"><use href="#i-chevron"/></svg></span></label>
       </div>
-    </header>
 
-    <main>
-      <section class="intro-row">
-        <div>
-          <p class="eyebrow">VOICE-FIRST CIVIC ACCESS</p>
-          <h1>Ration should travel.<br /><em>Understanding should too.</em></h1>
-          <p class="intro-copy">A shared voice ledger that helps family members in different places understand what has been collected and what the records say remains.</p>
+      <div class="stage">
+        <div class="orb-wrap">
+          <button id="orb" class="orb" type="button" data-state="idle">
+            <span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span>
+            <span class="core"><svg class="ico mic"><use href="#i-mic"/></svg><span class="bars"><i></i><i></i><i></i><i></i><i></i></span></span>
+          </button>
+          <p id="orbLabel" class="orb-label" aria-live="polite"></p>
         </div>
-        <aside class="household-chip">
-          <span class="chip-icon">⌂</span>
-          <div><small>DEMO HOUSEHOLD</small><strong>Sita Devi Household</strong><span>HISSA-2048 · Uttar Pradesh</span></div>
-        </aside>
-      </section>
+        <div class="stage-tools">
+          <label class="switch"><input id="handsFree" type="checkbox" /><span class="track"></span><b id="hfLabel"></b></label>
+          <span id="aiBadge" class="badge hidden"><svg class="ico"><use href="#i-zap"/></svg><span id="aiBadgeText"></span></span>
+        </div>
+        <p id="statusLine" class="status" aria-live="polite"></p>
 
-      <section class="workspace" aria-label="HISSA application">
-        <section class="voice-panel panel">
-          <div class="panel-heading">
-            <div><p class="eyebrow">01 / TALK TO HISSA</p><h2>How can I help?</h2></div>
-            <span class="voice-live"><span></span> VOICE FIRST</span>
+        <details id="thread" class="thread hidden"><summary id="threadSum"></summary><div id="threadBody" class="thread-body"></div></details>
+
+        <div class="bubble you"><small id="heardLabel"></small><p id="transcript"></p></div>
+
+        <article id="pending" class="pending hidden" aria-live="polite"></article>
+
+        <div class="bubble hissa">
+          <img class="avatar" src="/static/logo.svg" alt="" width="36" height="36" />
+          <div class="bubble-body">
+            <small id="replyLabel"></small>
+            <p id="reply"></p>
+            <p id="voiceNotice" class="notice hidden" role="status"></p>
+            <button id="replay" class="link-btn" type="button"><svg class="ico"><use href="#i-volume"/></svg><span id="replayLabel"></span></button>
           </div>
+        </div>
 
-          <div class="control-row">
-            <label class="field-label" for="memberSelect">WHO IS SPEAKING?</label>
-            <select id="memberSelect" aria-label="Choose household member">
-              <option value="ramesh">Ramesh Kumar · Worker · Surat</option>
-              <option value="sita">Sita Devi · Mother · Ballia</option>
-            </select>
-          </div>
-          <div class="control-row language-row">
-            <label class="field-label" for="languageSelect">SPEAKING LANGUAGE</label>
-            <select id="languageSelect" aria-label="Choose speaking language">
-              <option value="hi">हिन्दी · Hindi</option>
-              <option value="bho">भोजपुरी · Bhojpuri (Hindi recognition)</option>
-              <option value="mr">मराठी · Marathi</option>
-              <option value="en">English · India</option>
-            </select>
-          </div>
+        <div id="chips" class="chips"></div>
+        <form id="textForm" class="textbar" autocomplete="off">
+          <svg class="ico"><use href="#i-keyboard"/></svg>
+          <input id="textInput" type="text" maxlength="500" enterkeyhint="send" />
+          <button class="send" type="submit"><svg class="ico"><use href="#i-send"/></svg></button>
+        </form>
+      </div>
+    </section>
 
-          <div class="mic-stage">
-            <div class="mic-halo halo-one"></div><div class="mic-halo halo-two"></div>
-            <button id="micButton" class="mic-button" type="button" aria-label="Start speaking"><span class="mic-icon">🎙</span><span class="mic-button-text">TAP TO SPEAK</span></button>
-          </div>
-          <p id="listeningStatus" class="listening-status" aria-live="polite">Your microphone is ready. Speak naturally.</p>
+    <section class="view view-dash" id="viewDash">
+      <div class="tabs" id="tabs" role="tablist"></div>
+      <div id="panelOverview" class="panel" data-panel="overview" role="tabpanel"></div>
+      <div id="panelLedger" class="panel" data-panel="ledger" role="tabpanel"></div>
+      <div id="panelFamily" class="panel" data-panel="family" role="tabpanel"></div>
+      <div id="panelHelp" class="panel" data-panel="help" role="tabpanel"></div>
+    </section>
+  </main>
 
-          <div class="transcript-box">
-            <div class="transcript-head"><span>WHAT HISSA HEARD</span><span id="recognitionMode">Browser voice input</span></div>
-            <p id="transcriptText" class="transcript-text">Your words will appear here…</p>
-          </div>
+  <nav class="bottom-nav" id="bottomNav" hidden></nav>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
 
-          <form id="manualForm" class="manual-form" autocomplete="off">
-            <label for="manualInput">Voice not available? Try the same words here.</label>
-            <div class="manual-input-row"><input id="manualInput" type="text" placeholder="e.g. 15 किलो चावल और 5 किलो गेहूँ लिया" /><button type="submit">Send</button></div>
-          </form>
-
-          <div id="pendingCard" class="pending-card hidden" aria-live="polite">
-            <div class="pending-top"><span class="pending-icon">?</span><div><strong>Please confirm this collection</strong><small>HISSA will save it only after you confirm.</small></div></div>
-            <div id="pendingSummary" class="pending-summary"></div>
-            <div class="pending-actions"><button id="confirmButton" class="button-primary" type="button">✓ Confirm & save</button><button id="cancelButton" class="button-quiet" type="button">Cancel</button></div>
-            <small class="voice-confirm-hint">You can also say “हाँ” / “हो” / “yes” into the microphone.</small>
-          </div>
-
-          <div class="reply-card" aria-live="polite">
-            <img class="reply-avatar" src="/static/logo.svg" alt="" width="34" height="34" />
-            <div class="reply-content"><div class="reply-label">HISSA SAYS</div><p id="responseText">Namaste! Choose your language and ask me about your family's ration, or tell me what you collected.</p><button id="replayButton" class="replay-button" type="button">▶ Hear again</button><p id="voiceNotice" class="voice-notice hidden" role="status"></p></div>
-          </div>
-
-          <div class="example-strip">
-            <div class="example-title">TRY A VOICE COMMAND</div>
-            <button class="example-command" data-example="record">“मैंने आज सूरत में 8 किलो चावल लिया है” <span>↗</span></button>
-            <button class="example-command" data-example="multi">“I collected 15 kgs of rice and 5 kgs of wheat today” <span>↗</span></button>
-            <button class="example-command" data-example="balance">“हमार परिवार के कतना राशन बाकी बा?” <span>↗</span></button>
-          </div>
-        </section>
-
-        <section class="account-panel">
-          <div class="account-header panel">
-            <div><p class="eyebrow">02 / SHARED HOUSEHOLD ACCOUNT</p><h2>One family, two locations</h2><p class="muted">Both members can speak in their preferred language.</p></div>
-            <button id="resetButton" class="reset-button" type="button" title="Clear family-reported demo entries">↻ Reset demo</button>
-          </div>
-
-          <div class="member-cards">
-            <article class="member-card"><div class="member-avatar worker-avatar">RK</div><div><strong>Ramesh Kumar</strong><span>Worker · Surat, Gujarat</span></div><span class="member-status">REMOTE</span></article>
-            <article class="member-card"><div class="member-avatar mother-avatar">SD</div><div><strong>Sita Devi</strong><span>Mother · Ballia, Uttar Pradesh</span></div><span class="member-status home-status">HOME</span></article>
-          </div>
-
-          <div class="balance-heading"><div><p class="eyebrow">MONTHLY DEMO ENTITLEMENT</p><h3>What the records show</h3></div><span class="illustrative-tag">ILLUSTRATIVE DATA</span></div>
-          <div class="balance-grid">
-            <article class="balance-card rice-card"><div class="grain-icon">◉</div><div class="grain-name">Rice <small>चावल · तांदूळ</small></div><div class="balance-value" id="riceOfficial">15 <small>kg</small></div><div class="balance-caption">Official demo balance</div><div class="balance-track"><span id="riceOfficialBar" style="width:60%"></span></div><div class="balance-subline"><span>Entitlement: 25 kg</span><span id="riceIssued">10 kg recorded</span></div><div class="reported-balance">Family-reported remaining <strong id="riceReported">25 kg</strong></div></article>
-            <article class="balance-card wheat-card"><div class="grain-icon">✳</div><div class="grain-name">Wheat <small>गेहूँ · गहू</small></div><div class="balance-value" id="wheatOfficial">5 <small>kg</small></div><div class="balance-caption">Official demo balance</div><div class="balance-track"><span id="wheatOfficialBar" style="width:50%"></span></div><div class="balance-subline"><span>Entitlement: 10 kg</span><span id="wheatIssued">5 kg recorded</span></div><div class="reported-balance">Family-reported remaining <strong id="wheatReported">10 kg</strong></div></article>
-          </div>
-
-          <div id="mismatchBanner" class="mismatch-banner hidden"><span class="warning-icon">!</span><div><strong>Difference needs verification</strong><p id="mismatchText">A family-reported amount differs from the simulated official transaction.</p></div></div>
-
-          <div class="ledger-panel panel">
-            <div class="ledger-title"><div><p class="eyebrow">03 / TRANSACTION LEDGER</p><h3>Recent activity</h3></div><span class="ledger-count" id="ledgerCount">0 entries</span></div>
-            <div class="ledger-section"><div class="ledger-section-title"><span class="legend-dot official-dot"></span> OFFICIAL DEMO RECORDS <small>SIMULATED</small></div><div id="officialList" class="transaction-list"></div></div>
-            <div class="ledger-section"><div class="ledger-section-title"><span class="legend-dot reported-dot"></span> FAMILY-REPORTED COLLECTIONS</div><div id="reportedList" class="transaction-list"><div class="empty-ledger">No family-reported collections yet. Speak to add one.</div></div></div>
-          </div>
-
-          <div class="safety-note"><span>ⓘ</span><p><strong>Prototype transparency:</strong> This build uses simulated household entitlements and ePoS records. It is not connected to ONORC or any government database. A difference is a prompt to verify, not proof of wrongdoing.</p></div>
-        </section>
-      </section>
-
-      <footer class="footer"><span>HISSA © 2026 · Built for India Runs on Voice · Build for <em>Bharat</em></span><span>Voice is the interface. Dignity is the outcome.</span></footer>
-    </main>
+  <div id="sheetRoot" class="sheet-root" hidden>
+    <div class="scrim" id="sheetScrim"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <header><h2 id="sheetTitle"></h2><button id="sheetClose" class="icon-btn" type="button"><svg class="ico"><use href="#i-x"/></svg></button></header>
+      <div id="sheetBody" class="sheet-body"></div>
+    </div>
   </div>
-  <script src="/static/app.js" defer></script>
+
+  <div id="welcome" class="welcome" hidden><div class="welcome-card" id="welcomeBody"></div></div>
+
+  <noscript><p style="padding:2rem;font:16px system-ui">HISSA needs JavaScript to run.</p></noscript>
+  <script type="module" src="/static/js/app.js"></script>
 </body>
 </html>

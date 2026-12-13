@@ -1,201 +1,248 @@
-from __future__ import annotations
-
+import time
+from collections import defaultdict, deque
+from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from .database import get_state, init_db, reset_reported_transactions, save_reported_collection
-from .voice_engine import describe_items, grain_label, member_label, parse_voice_command, place_label
+from . import ai, config, dialog, store, tts
+from .langs import COMMODITIES, GRAIN_NAMES, LANGS
 
 BASE_DIR = Path(__file__).resolve().parent
+VERSION = "1.0.0"
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    store.init_db()
+    yield
+    await ai.close()
+
+
 app = FastAPI(
     title="HISSA - Voice-first ration companion",
-    description="A no-secret-key prototype using simulated household and ePoS records.",
-    version="0.2.0",
+    description="A no-secret-key voice app with optional free-tier AI and simulated ePoS records.",
+    version=VERSION, lifespan=lifespan,
 )
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 
 
-class CommandRequest(BaseModel):
+class Limiter:
+    """Small in-memory sliding window per client, so one tester cannot burn the shared free-tier AI quota."""
+
+    def __init__(self, limit: int, seconds: int):
+        self.limit, self.seconds, self.hits = limit, seconds, defaultdict(deque)
+
+    def __call__(self, request: Request) -> None:
+        who = request.client.host if request.client else "anon"
+        now, q = time.monotonic(), self.hits[who]
+        while q and now - q[0] > self.seconds:
+            q.popleft()
+        if len(q) >= self.limit:
+            raise HTTPException(status_code=429, detail="Too many requests. Please slow down for a moment.")
+        q.append(now)
+
+
+limit_command = Limiter(90, 60)
+limit_audio = Limiter(25, 60)
+limit_tts = Limiter(120, 60)
+limit_create = Limiter(15, 3600)
+
+
+@app.exception_handler(store.StoreError)
+async def store_error(_: Request, exc: store.StoreError):
+    return JSONResponse(status_code=400, content={"detail": str(exc)})
+
+
+class Member(BaseModel):
+    name: str = Field(min_length=1, max_length=40)
+    role: str = Field(default="Member", max_length=24)
+    location: str = Field(min_length=1, max_length=40)
+    language: str = "hi"
+    is_home: bool = False
+
+
+class HouseholdIn(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    home_state: str = Field(default="India", max_length=40)
+    card_type: str = "PHH"
+    persons: int = Field(default=4, ge=1, le=20)
+    members: list[Member] = Field(min_length=1, max_length=store.MAX_MEMBERS)
+    simulate: bool = True
+
+
+class JoinIn(BaseModel):
+    code: str = Field(min_length=3, max_length=20)
+
+
+class CommandIn(BaseModel):
     transcript: str = Field(min_length=1, max_length=500)
-    member_id: str = "ramesh"
+    member_id: str = Field(max_length=20)
+    language: str = "hi"
+    context: Optional[dict[str, Any]] = None
+
+
+class ConfirmIn(BaseModel):
+    draft: dict
     language: str = "hi"
 
 
-class ConfirmRequest(BaseModel):
-    draft: dict
+class UndoIn(BaseModel):
+    batch_id: str = Field(max_length=40)
+    member_id: Optional[str] = Field(default=None, max_length=20)
 
 
-class MemberRequest(BaseModel):
-    member_id: str = "ramesh"
+class OfficialIn(BaseModel):
+    commodity: str
+    quantity: float
+    location: str = Field(min_length=1, max_length=40)
+    transaction_date: Optional[str] = None
 
 
-@app.on_event("startup")
-def startup() -> None:
-    init_db()
+class TtsIn(BaseModel):
+    text: str = Field(min_length=1, max_length=900)
+    language: str = "hi"
+
+
+def _household(code: str) -> dict:
+    hh = store.get_household(code)
+    if not hh:
+        raise HTTPException(status_code=404, detail="Household not found. Check the code.")
+    return hh
 
 
 @app.get("/", include_in_schema=False)
 def home():
-    return FileResponse(BASE_DIR / "static" / "index.html")
+    return FileResponse(BASE_DIR / "static" / "index.html", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "app": "HISSA", "secrets_required": False}
+    return {
+        "status": "ok", "app": "HISSA", "version": VERSION, "secrets_required": False,
+        "ai": ai.status(), "neural_tts": tts.available(),
+    }
 
 
-@app.get("/api/state")
-def state():
-    return get_state()
+@app.get("/api/config")
+def api_config():
+    return {
+        "languages": [{"code": c, "native": v["native"], "recog": v["recog"], "beta": v["beta"]} for c, v in LANGS.items()],
+        "grains": GRAIN_NAMES, "commodities": list(COMMODITIES), "demo_code": store.DEMO_CODE,
+        "demo_tools": config.DEMO_TOOLS,
+        "capabilities": {"ai_nlu": bool(ai.providers()), "ai_stt": bool(ai.providers()), "neural_tts": tts.available()},
+    }
 
 
-def _balance_reply(language: str, state_data: dict) -> str:
-    rice = state_data["balances"]["rice"]
-    wheat = state_data["balances"]["wheat"]
-    if language == "en":
-        return (
-            "For this illustrative demo household: official records show "
-            f"{rice['official_remaining']:g} kg rice and {wheat['official_remaining']:g} kg wheat remaining. "
-            "Based only on collections reported by family members to HISSA, the calculated amounts are "
-            f"{rice['family_reported_remaining']:g} kg rice and {wheat['family_reported_remaining']:g} kg wheat. "
-            "These are two different views; the family-reported amount is not an official balance."
-        )
-    if language == "bho":
-        return (
-            f"सरकारी डेमो रिकॉर्ड में {rice['official_remaining']:g} किलो चावल आ {wheat['official_remaining']:g} किलो गेहूँ बाकी देखावल गइल बा। "
-            f"परिवार के बतावल जानकारी के हिसाब से {rice['family_reported_remaining']:g} किलो चावल आ {wheat['family_reported_remaining']:g} किलो गेहूँ के हिसाब बनत बा। "
-            "ई दुनो अलग-अलग हिसाब हउवन; परिवार के बतावल मात्रा सरकारी शेष के प्रमाण नइखे।"
-        )
-    if language == "mr":
-        return (
-            f"या नमुना कुटुंबासाठी अधिकृत डेमो नोंदीनुसार {rice['official_remaining']:g} किलो तांदूळ आणि {wheat['official_remaining']:g} किलो गहू शिल्लक आहे. "
-            f"कुटुंबाने HISSA ला सांगितलेल्या नोंदींनुसार {rice['family_reported_remaining']:g} किलो तांदूळ आणि {wheat['family_reported_remaining']:g} किलो गव्हाचा अंदाज आहे. "
-            "हे दोन वेगळे हिशेब आहेत; कुटुंबाने सांगितलेली मात्रा ही अधिकृत शिल्लक नाही."
-        )
-    return (
-        f"डेमो सरकारी रिकॉर्ड के अनुसार {rice['official_remaining']:g} किलो चावल और {wheat['official_remaining']:g} किलो गेहूँ बाकी दिखता है। "
-        f"परिवार द्वारा HISSA को बताई गई प्रविष्टियों के आधार पर {rice['family_reported_remaining']:g} किलो चावल और {wheat['family_reported_remaining']:g} किलो गेहूँ का हिसाब बनता है। "
-        "ये दोनों अलग-अलग हिसाब हैं। परिवार द्वारा बताई गई मात्रा सरकारी शेष का प्रमाण नहीं है।"
-    )
+@app.post("/api/households", dependencies=[Depends(limit_create)])
+def create_household(body: HouseholdIn):
+    code = store.create_household(body.model_dump())
+    return {"code": code, "state": store.get_state(code)}
 
 
-_HISTORY_TEXT = {
-    "en": ("Latest family-reported entries: ", "There are no family-reported entries yet. Demo official transactions are shown separately on the screen."),
-    "hi": ("परिवार द्वारा बताई गई हाल की प्रविष्टियाँ: ", "परिवार द्वारा बताई गई कोई प्रविष्टि अभी दर्ज नहीं है। सरकारी डेमो लेन-देन स्क्रीन पर अलग दिखाए गए हैं।"),
-    "bho": ("परिवार के बतावल नया जानकारी: ", "परिवार के बतावल कवनो जानकारी अभी दर्ज नइखे। सरकारी डेमो लेन-देन नीचे अलग देखावल गइल बा।"),
-    "mr": ("कुटुंबाने सांगितलेल्या अलीकडील नोंदी: ", "अजून कुटुंबाने सांगितलेली कोणतीही नोंद नाही. अधिकृत डेमो व्यवहार खाली वेगळे दाखवले आहेत."),
-}
+@app.post("/api/households/join")
+def join_household(body: JoinIn):
+    code = store.norm_code(body.code)
+    state = store.get_state(code)
+    if not state:
+        raise HTTPException(status_code=404, detail="Household not found. Check the code.")
+    return {"code": code, "state": state}
 
 
-def _history_reply(language: str, state_data: dict) -> str:
-    lang = language if language in _HISTORY_TEXT else "hi"
-    prefix, empty = _HISTORY_TEXT[lang]
-    records = []
-    for row in state_data["reported_transactions"][:3]:
-        items = describe_items(lang, [{"commodity": row["commodity"], "quantity": row["quantity"]}])
-        member = member_label(lang, row["member_id"], row["member_name"])
-        records.append(f"{items}, {member}, {place_label(lang, row['location'])}")
-    if not records:
-        return empty
-    return prefix + "; ".join(records) + "."
+@app.get("/api/households/{code}/state")
+def get_state(code: str):
+    state = store.get_state(code)
+    if not state:
+        raise HTTPException(status_code=404, detail="Household not found")
+    return state
 
 
-_SAVED_TEXT = {
-    "en": {
-        "saved": "Your family-reported collection is saved: {items}. It is compared with the available simulated official record.",
-        "diff": "For {grain}, the demo official record shows {official:g} kilograms, while the family report says {reported:g} kilograms. Difference: {difference:g} kilograms.",
-        "match": "For {grain}, the amount matches the demo official record.",
-        "unmatched": "No matching simulated official transaction was found for {grain}, so it is still family-reported and unverified.",
-        "advice": "Please verify any difference with the receipt or the fair-price shop. A difference is not proof of wrongdoing.",
-    },
-    "hi": {
-        "saved": "आपकी बताई हुई राशन प्रविष्टि दर्ज हो गई है: {items}। इसकी तुलना उपलब्ध डेमो सरकारी रिकॉर्ड से की गई है।",
-        "diff": "{grain} के लिए डेमो सरकारी रिकॉर्ड में {official:g} किलो है, जबकि परिवार ने {reported:g} किलो बताया है। {difference:g} किलो का अंतर है।",
-        "match": "{grain} की मात्रा डेमो सरकारी रिकॉर्ड से मेल खाती है।",
-        "unmatched": "{grain} के लिए कोई मेल खाता डेमो सरकारी लेन-देन नहीं मिला, इसलिए यह अभी परिवार द्वारा बताई गई, असत्यापित प्रविष्टि है।",
-        "advice": "अंतर होने पर रसीद या राशन दुकान से जाँच करें। यह गड़बड़ी का प्रमाण नहीं है।",
-    },
-    "bho": {
-        "saved": "रउरा बतावल राशन दर्ज हो गइल बा: {items}। एकर तुलना उपलब्ध डेमो सरकारी रिकॉर्ड से कइल गइल बा।",
-        "diff": "{grain} खातिर डेमो सरकारी रिकॉर्ड में {official:g} किलो बा, जबकि परिवार {reported:g} किलो बतवले बा। {difference:g} किलो के अंतर बा।",
-        "match": "{grain} के मात्रा डेमो सरकारी रिकॉर्ड से मेल खात बा।",
-        "unmatched": "{grain} खातिर मेल खात डेमो सरकारी लेन-देन ना मिलल, एही से ई अभी परिवार के बतावल, बिना जाँचल जानकारी बा।",
-        "advice": "अंतर होखे त रसीद भा राशन दुकान से जाँच करीं। ई गड़बड़ी के सबूत नइखे।",
-    },
-    "mr": {
-        "saved": "तुम्ही सांगितलेली रेशनची नोंद जतन केली आहे: {items}. तिची उपलब्ध डेमो अधिकृत नोंदीशी तुलना केली आहे.",
-        "diff": "{grain}: डेमो अधिकृत नोंदीत {official:g} किलो आहे, तर कुटुंबाने {reported:g} किलो सांगितले. फरक {difference:g} किलो आहे.",
-        "match": "{grain}: प्रमाण डेमो अधिकृत नोंदीशी जुळते.",
-        "unmatched": "{grain}: जुळणारा डेमो अधिकृत व्यवहार आढळला नाही, त्यामुळे ही नोंद अजून कुटुंबाने सांगितलेली आणि पडताळणी न झालेली आहे.",
-        "advice": "फरक असल्यास पावती किंवा रास्त भाव दुकानाकडून पडताळणी करा. हा गैरप्रकाराचा पुरावा नाही.",
-    },
-}
+@app.get("/api/households/{code}/version")
+def get_version(code: str):
+    return {"version": _household(code)["version"]}
 
 
-def _saved_reply(language: str, result: dict) -> str:
-    lang = language if language in _SAVED_TEXT else "hi"
-    text = _SAVED_TEXT[lang]
-    reported = [entry["reported"] for entry in result["items"]]
-    sentences = [text["saved"].format(items=describe_items(lang, reported))]
-    needs_advice = False
-    for entry in result["items"]:
-        grain = grain_label(lang, entry["reported"]["commodity"])
-        if entry["status"] == "needs_verification":
-            needs_advice = True
-            sentences.append(text["diff"].format(
-                grain=grain, official=entry["official_match"]["quantity"],
-                reported=entry["reported"]["quantity"], difference=entry["difference"],
-            ))
-        elif entry["status"] == "matched":
-            sentences.append(text["match"].format(grain=grain))
-        else:
-            sentences.append(text["unmatched"].format(grain=grain))
-    if needs_advice:
-        sentences.append(text["advice"])
-    return " ".join(sentences)
+@app.post("/api/households/{code}/members")
+def add_member(code: str, body: Member):
+    _household(code)
+    member = store.add_member(code, body.model_dump())
+    return {"member": member, "state": store.get_state(code)}
 
 
-@app.post("/api/command")
-def command(request: CommandRequest):
-    state_data = get_state()
-    member = next((m for m in state_data["household"]["members"] if m["id"] == request.member_id), None)
-    if not member:
-        raise HTTPException(status_code=400, detail="Unknown household member")
-    result = parse_voice_command(
-        request.transcript,
-        language=request.language,
-        member_location=member["location"],
-        member_id=member["id"],
-        member_name=member["name"],
-    ).to_dict()
-    if result["intent"] == "balance":
-        result["response"] = _balance_reply(request.language, state_data)
-    elif result["intent"] == "history":
-        result["response"] = _history_reply(request.language, state_data)
-    return {**result, "state": state_data}
+@app.put("/api/households/{code}/entitlements")
+def put_entitlements(code: str, body: dict[str, float]):
+    _household(code)
+    store.set_entitlements(code, body)
+    return store.get_state(code)
 
 
-@app.post("/api/confirm")
-def confirm(request: ConfirmRequest):
-    draft = request.draft
-    required = {"member_id", "member_name", "location", "transaction_date", "source_text"}
-    if not required.issubset(draft.keys()):
-        raise HTTPException(status_code=400, detail="The collection details are incomplete")
-    try:
-        result = save_reported_collection(draft)
-    except (ValueError, TypeError) as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-
-    response = _saved_reply(draft.get("language", "hi"), result)
-    return {"result": result, "response": response, "state": get_state()}
+@app.post("/api/households/{code}/command", dependencies=[Depends(limit_command)])
+async def command(code: str, body: CommandIn):
+    _household(code)
+    return await dialog.handle(code, body.member_id, body.transcript, body.language, body.context)
 
 
-@app.post("/api/reset")
-def reset_demo():
-    reset_reported_transactions()
-    return {"message": "Family-reported demo entries cleared. Official demo records remain unchanged.", "state": get_state()}
+@app.post("/api/households/{code}/confirm", dependencies=[Depends(limit_command)])
+async def confirm(code: str, body: ConfirmIn):
+    _household(code)
+    return await dialog.confirm(code, body.draft, body.language)
+
+
+@app.post("/api/households/{code}/undo")
+def undo(code: str, body: UndoIn):
+    _household(code)
+    store.void_batch(code, body.batch_id, body.member_id)
+    return store.get_state(code)
+
+
+@app.post("/api/households/{code}/reset")
+def reset(code: str):
+    _household(code)
+    store.reset_household(code)
+    return store.get_state(code)
+
+
+@app.post("/api/households/{code}/official")
+def simulate_official(code: str, body: OfficialIn):
+    _household(code)
+    store.add_official(code, body.model_dump())
+    return store.get_state(code)
+
+
+@app.get("/api/households/{code}/grievance")
+def grievance(code: str, member_id: str = "", category: str = "other", statement: str = ""):
+    _household(code)
+    return store.build_grievance(code, member_id, category, statement[:300])
+
+
+@app.get("/api/households/{code}/export.csv")
+def export_csv(code: str):
+    _household(code)
+    return PlainTextResponse(store.export_csv(code), media_type="text/csv; charset=utf-8",
+                             headers={"Content-Disposition": f'attachment; filename="hissa-{store.norm_code(code)}.csv"'})
+
+
+@app.post("/api/stt", dependencies=[Depends(limit_audio)])
+async def speech_to_text(request: Request, language: str = "hi"):
+    if not ai.providers():
+        raise HTTPException(status_code=503, detail="AI transcription is not configured on this server.")
+    audio = await request.body()
+    if not audio or len(audio) > config.MAX_AUDIO_BYTES:
+        raise HTTPException(status_code=413, detail="Audio is empty or too long.")
+    mime = (request.headers.get("content-type") or "audio/webm").split(";")[0] or "audio/webm"
+    result = await ai.transcribe(audio, mime, language)
+    if result is None:
+        raise HTTPException(status_code=502, detail="Transcription is unavailable right now. Try the keyboard.")
+    return result
+
+
+@app.post("/api/tts", dependencies=[Depends(limit_tts)])
+async def text_to_speech(body: TtsIn):
+    audio = await tts.synthesize(body.text, body.language)
+    if audio is None:
+        raise HTTPException(status_code=503, detail="Neural voice is unavailable; use the device voice.")
+    return Response(content=audio, media_type="audio/mpeg", headers={"Cache-Control": "private, max-age=3600"})

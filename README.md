@@ -1,32 +1,52 @@
 # HISSA — Voice-first shared ration companion
 
-A Round 2 prototype for **India Runs on Voice** (Build for *Bharat*), the Scaler × Wispr hackathon. HISSA extends the original idea: a worker and family members in different locations can speak in their preferred language to maintain a shared household record of ration collections and understand the difference between family-reported quantities and available official records.
+Built for **India Runs on Voice** (Build for *Bharat*), the Scaler × Wispr hackathon. Round 3 build.
 
-> **Prototype boundary:** This application uses a small, illustrative household entitlement and simulated ePoS transactions. It is not connected to ONORC, Mera Ration, Aadhaar, a state PDS system, or any government API. A mismatch is a prompt to verify, not proof of wrongdoing.
+Millions of migrant workers collect subsidised grain far from home, while the family back in the village needs to know what was taken and what is left. HISSA lets a worker and family members **speak in their own language** to keep one shared household ration record, and shows the gap between what the family reports and what the shop's records show.
 
-## Core end-to-end flow
+> **Prototype boundary:** entitlements and ePoS "official" records are simulated. HISSA is not connected to ONORC, Mera Ration, Aadhaar or any state PDS system. A mismatch is a prompt to verify, never proof of wrongdoing.
 
-1. Choose the household member and speaking language.
-2. Speak a collection, for example: `मैंने आज सूरत में 8 किलो चावल लिया है` — or several items at once: `I collected 15 kgs of rice and 5 kgs of wheat today`.
-3. HISSA extracts member, every grain with its own quantity, date and location, then reads all interpreted values back in one confirmation.
-4. The user confirms before the entry is saved as **family-reported**; every item in the collection is saved together, or none are.
-5. HISSA compares the report with a matching simulated official record, if one exists.
-6. Ask how much ration remains. HISSA explains the official-demo balance separately from the balance calculated from family reports.
+## What it does
 
-## Languages in this prototype
+- **Speak or type a collection** in 8 languages. Several items at once work: `I collected 15 kg rice and 5 kg wheat today`. HISSA reads everything back and saves only after you confirm (tap, or say yes/no in hands-free mode).
+- **Corrections and undo by voice**: "no, it was 12 kg", "undo the last one". Soft-deleted entries stay in an audit trail.
+- **Ask anything**: how much is left, what was reported this month, what the shop recorded, how entitlement works, what to do if the shop refuses.
+- **A real conversation, not single commands**: HISSA remembers the chat, so "and wheat?" or "what about Sita?" works. The AI answers questions about your own ledger ("how much rice did Sita collect last month?") from the household's actual records.
+- **Never stuck on small talk or sums**: "how are you", "who are you", "what is 15 plus 5", "what is 18 percent of 250" are answered instantly, offline, in your language. General questions go to the AI when a key is set. Off-topic answers always end with a polite pointer back to rations.
+- **Entitlement engine**: AAY (35 kg per household) or PHH (5 kg per person) quotas, split into rice and wheat, per month.
+- **Reconciliation**: every family report is matched one-to-one with the shop's record (same grain, place, within 2 days) and marked *matched*, *differs* or *awaiting*, with a 6-month trend and an insight when one place is repeatedly short.
+- **Safe to collect**: remaining quota is calculated from whichever is higher, official or reported, so families do not over-collect.
+- **Shared households with live sync**: create a household, share a join code or link, and every family member's phone updates within seconds.
+- **Grievance pack**: a ready-to-send complaint summary with evidence, plus helpline numbers (1967, IVRS 14457, WhatsApp 9868200445), and CSV export.
+- **Accessible by design**: large touch targets, adjustable text size, light/dark themes, screen-reader labels, reduced-motion support, hands-free mode.
 
-- Hindi (`hi-IN` browser speech-recognition locale)
-- Bhojpuri (uses Hindi speech recognition locale; recognises a small set of Bhojpuri phrases and returns Bhojpuri-style responses)
-- Marathi (`mr-IN`)
-- English (`en-IN`)
+### Languages
 
-Spoken replies are always written in the selected language (Hindi, Bhojpuri and Marathi replies contain no Latin text, because Indic voices skip Latin words and read only the digits). If the device has no `mr-IN` voice, HISSA reads Marathi with a Hindi voice, says numbers in Marathi, and shows a notice. If no Hindi or Marathi voice exists at all, the reply stays on screen and HISSA says that it cannot read it aloud, instead of speaking only the numbers. Installing a Marathi voice (for example in Windows *Settings → Time & language → Speech*, or using Microsoft Edge's online Marathi voice) gives fully native Marathi speech.
+English, Hindi, Marathi, Bhojpuri, Gujarati, Bengali, Tamil, Telugu. English, Hindi and Marathi are fully translated; Gujarati, Bengali, Tamil and Telugu cover the core flow and are labelled **beta** in the app (not yet reviewed by native speakers). Bhojpuri uses Hindi speech recognition and the Hindi interface.
 
-This is a hackathon prototype, not a fully trained accent-robust speech model. Browser recognition availability and language quality vary by browser, operating system, microphone and network. The text fallback keeps the complete application flow testable if recognition is unavailable.
+## Works without any key
+
+HISSA starts, shows its main screen and runs its whole voice flow **with no API key and no `.env` file**.
+
+| Layer | No key | With optional free key |
+|---|---|---|
+| Understanding | Deterministic multilingual parser (numbers, grains, dates, places, intents), plus offline small talk and a safe calculator. All numbers and money-critical logic always go through it. | A free LLM (Groq Qwen, then gpt-oss, then Gemini) handles open phrasing, follow-ups, ledger questions and general questions, with the household data and chat history as context. |
+| Speech-to-text | Browser SpeechRecognition (Chrome/Edge) | **AI first**: Groq Whisper large-v3 (then turbo, then Gemini audio) records in the browser and transcribes far more accurately in Indian languages; the browser recogniser is the automatic backup |
+| Speech output | Natural neural voices from the server (`edge-tts`, no key), falling back to the device voice | same |
+| Failure handling | Circuit breakers and caches per provider; any AI failure silently falls back to the rules | same |
+
+**AI guardrails.** The AI never decides numbers on its own. Its answer is accepted only if every quantity and every grain it returns appears in what the user actually said; otherwise it is discarded. Answers containing links or unknown values are rejected, and every entry still needs explicit confirmation. Reply text comes from templates, so figures cannot be hallucinated.
+
+### Optional free keys
+
+Copy `.env.example` to `.env` and add either key (both have free tiers; do not enable billing and nothing can be charged). `.env` is gitignored and is read automatically by Docker Compose and by a local `uvicorn` run:
+
+- Groq: <https://console.groq.com/keys>
+- Gemini: <https://aistudio.google.com/apikey>
+
+**Free-tier limits are handled.** Groq limits each model to roughly 7,000-8,000 tokens a minute. HISSA keeps prompts small, only calls the AI when the rules are not enough, rolls over to the second Groq model (it has its own quota), then to Gemini, and enforces an 11-second ceiling so a conversation never hangs. If every AI is busy the user hears a friendly "try again in a few seconds" and the rules-based features keep working.
 
 ## Start with Docker
-
-Requirements: Docker Desktop or Docker Engine with the Compose plugin.
 
 ```bash
 git clone https://github.com/umarmohd64/hissa-voice-companion.git
@@ -34,112 +54,93 @@ cd hissa-voice-companion
 docker compose up --build
 ```
 
-Open **http://localhost:8000**. The main screen and demo data start without API keys or external model credentials. The SQLite database is stored in a named Docker volume.
-
-To stop:
-
-```bash
-docker compose down
-```
-
-To remove the persisted demo database as well:
-
-```bash
-docker compose down -v
-```
+Open **http://localhost:8000**. Data is kept in a Docker volume. To stop: `docker compose down` (add `-v` to wipe data).
 
 ## Run locally without Docker
 
 ```bash
 python -m venv .venv
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-# macOS/Linux: source .venv/bin/activate
+# Windows PowerShell: .venv\Scripts\Activate.ps1   |   macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-On Windows PowerShell, set the database path before starting:
-
 ```powershell
-$env:HISSA_DB_PATH = "data/hissa.db"
+$env:HISSA_DB_PATH = "data/hissa.db"   # PowerShell
 uvicorn app.main:app --reload
 ```
-
-On macOS/Linux:
 
 ```bash
-export HISSA_DB_PATH="data/hissa.db"
+export HISSA_DB_PATH="data/hissa.db"   # macOS/Linux
 uvicorn app.main:app --reload
 ```
 
-Open **http://127.0.0.1:8000**.
+Open **http://127.0.0.1:8000**. Use Chrome or Edge and allow the microphone for voice; every voice action also works by typing.
 
-## Test the core flow
+## Try it (2 minutes)
 
-Use a Chromium-based browser such as a recent Chrome or Edge and allow microphone access. SpeechRecognition is not consistently supported by all browsers; if it is unavailable, use the text command box or the example commands.
+1. Open the app and choose **Try the demo family** (`HISSA-2048`).
+2. Say or type `I collected 15 kg rice and 5 kg wheat today` and confirm. The rings update.
+3. Switch the language to Hindi or Marathi and say `मैंने आज सूरत में 8 किलो चावल लिया`.
+4. Ask `How much is left?` and `What should I do if the shop refuses?`.
+5. In **Family**, play the shop's ePoS machine to add an official record and watch matched/differs change; open the grievance summary from the insight card.
+6. Open the app in a second browser, join with the household code, and watch changes sync live.
+7. **Reset my entries** (in the Family tab, demo household) clears the entries you made.
 
-**Suggested demo sequence:**
+## API
 
-1. Select Ramesh / Hindi.
-2. Say: `मैंने आज सूरत में 8 किलो चावल लिया है`.
-3. Confirm the draft. The app compares the 8 kg family report with a 10 kg simulated official record for Surat and flags a 2 kg difference for verification.
-4. Select Sita / Bhojpuri.
-5. Ask: `हमार परिवार के कतना राशन बाकी बा?`.
-6. HISSA reads two different views: the official-demo balance and the family-reported balance. The two are not represented as the same thing.
-7. Use **Reset demo** to clear family-reported entries and repeat the flow.
+All household routes are under `/api/households/{code}`. Interactive docs: `/docs`.
 
-## API endpoints
+| Route | Purpose |
+|---|---|
+| `GET /api/health`, `GET /api/config` | Status, which AI/voice features are active, languages |
+| `POST /api/households`, `POST /api/households/join` | Create or join a household |
+| `GET .../state`, `GET .../version` | Full state; cheap version for live-sync polling |
+| `POST .../members`, `PUT .../entitlements` | Family members and quota |
+| `POST .../command`, `POST .../confirm` | Interpret an utterance; save a confirmed draft |
+| `POST .../undo`, `POST .../reset` | Undo last entry; reset demo |
+| `POST .../official` | Demo tool: simulate a shop record |
+| `GET .../grievance`, `GET .../export.csv` | Complaint summary; CSV export |
+| `POST /api/stt`, `POST /api/tts` | Server speech-to-text (AI) and neural TTS |
 
-- `GET /api/health` — health check.
-- `GET /api/state` — household, balances and separate transaction ledgers.
-- `POST /api/command` — interpret one transcript. Collection intents return a draft; they are not saved automatically.
-- `POST /api/confirm` — save a user-confirmed family-reported collection and compare it with demo records.
-- `POST /api/reset` — clear family-reported demo entries while retaining official demo entries.
+Inputs are validated and rate-limited; quantities are capped, and every write is transactional.
 
-Interactive API docs are available at **http://localhost:8000/docs**.
-
-## Architecture and dependencies
-
-- **Frontend:** HTML, CSS and vanilla JavaScript. The browser Web Speech API is used for speech recognition and speech synthesis when supported.
-- **Backend:** Python + FastAPI.
-- **Persistence:** SQLite.
-- **Intent handling:** deterministic, transparent phrase/quantity matching. No external LLM or speech API key is required for startup or the demo's text flow.
-- **Container:** Docker Compose.
-
-SpeechRecognition is a browser capability with limited availability. Some browsers use a remote recognition service, so voice recognition can require a network connection and may process audio outside this app. HISSA does not record or store raw audio. The backend stores only the confirmed transcript and structured demo entry. Do not enter real Aadhaar numbers, ration-card numbers, or sensitive personal information in this prototype.
-
-## Project structure
+## Architecture
 
 ```text
-hissa-round2/
-├── app/
-│   ├── main.py
-│   ├── database.py
-│   ├── voice_engine.py
-│   └── static/
-│       ├── index.html
-│       ├── logo.svg
-│       ├── styles.css
-│       └── app.js
-├── tests/
-│   └── test_voice_engine.py
-├── .env.example
-├── Dockerfile
-├── docker-compose.yml
-├── requirements.txt
-└── README.md
+app/
+├── main.py      FastAPI routes, rate limits, error handling
+├── dialog.py    Conversation logic: pending yes/no/revision, slot-filling, rules-first then AI
+├── rules.py     Deterministic multilingual parser (the money-critical path)
+├── ai.py        Optional Groq/Gemini LLM + Whisper STT, model chain, circuit breakers, cache, guardrails
+├── chat.py      Offline small talk and safe arithmetic (no AI needed)
+├── tts.py       Neural TTS with cache and fail-soft fallback
+├── store.py     SQLite ledger: households, entitlements, reconcile, insights, undo, grievance, CSV
+├── langs.py     8-language reply templates and name tables
+├── kb.py        Curated help notes and helpline numbers
+├── config.py    Environment settings
+└── static/      Vanilla JS/CSS UI (index.html, styles.css, js/app|voice|views|i18n|api, self-hosted fonts)
+tests/           150 tests: parser, languages, ledger, API, AI guardrails, chat and maths, frontend assets
 ```
 
-## Current limitations and next steps
+- **Frontend:** HTML, CSS and vanilla JavaScript, no build step, no CDN (fonts are self-hosted), works offline once loaded.
+- **Backend:** Python + FastAPI. **Persistence:** SQLite. **Container:** Docker Compose with a healthcheck.
 
-- Entitlements and ePoS transactions are synthetic demo fixtures, not real household entitlements.
-- Voice recognition quality depends on browser support and available regional-language voices. Bhojpuri uses a Hindi locale fallback in this prototype.
-- Official-data comparison is a simple same-household, commodity, location and date-window match. It is not a production reconciliation algorithm.
-- A real launch would require consent-led research with migrant households, accessibility testing, state-specific PDS integration agreements, strong identity and household-member permissions, secure data retention policies, audit trails and human-supported grievance pathways.
+## Privacy
+
+HISSA does not store audio. With a Groq or Gemini key set, each spoken sentence is sent to that provider for transcription, and typed or spoken questions plus a short summary of the household ledger are sent for answering; without a key nothing leaves the server except neural-voice text, and the browser recogniser may use the browser vendor's speech service. Stored data is the confirmed transcript and structured entry. Do not enter real Aadhaar or ration-card numbers in this prototype.
+
+## Honest limitations
+
+- Entitlements and shop records are synthetic. A real launch needs state PDS integration agreements, consent-led research with migrant households, strong identity and permissions, audit trails and human-supported grievance paths.
+- Speech quality depends on the browser, microphone and network. Marathi uses an online neural voice when available, otherwise a Hindi device voice, with an on-screen notice.
+- Gujarati, Bengali, Tamil and Telugu translations are beta. Bhojpuri speech recognition uses Hindi.
+- Groq (speech and chat) was tested live from the browser in English, Hindi, Marathi, Gujarati, Bengali, Tamil and Telugu using synthesized speech; real accents, noisy rooms and real microphones may differ. The Gemini fallback follows Google's documented API but could not be exercised from the development network. Provider quotas and model names can change; they are configurable in `.env`.
+- `edge-tts` is an unofficial Microsoft endpoint; if it is blocked, HISSA uses the device voice.
 
 ## Tests
 
 ```bash
-pip install pytest httpx
+pip install -r requirements.txt pytest
 pytest -q
 ```
 
