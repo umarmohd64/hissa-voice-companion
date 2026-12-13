@@ -18,6 +18,14 @@ Millions of migrant workers collect subsidised grain far from home, while the fa
 - **Safe to collect**: remaining quota is calculated from whichever is higher, official or reported, so families do not over-collect.
 - **Shared households with live sync**: create a household, share a join code or link, and every family member's phone updates within seconds.
 - **Grievance pack**: a ready-to-send complaint summary with evidence, plus helpline numbers (1967, IVRS 14457, WhatsApp 9868200445), and CSV export.
+- **Everything works by voice, not just ration entries**:
+  - *Family:* "add a member Priya in Pune" (asks for any missing detail), "switch to Sita", "speak in Marathi".
+  - *Help:* "call the helpline" (asks first, then dials 1967 or the IVRS line), "send my complaint on WhatsApp", "what is our household code", "share the invite link".
+  - *Account:* "set rice quota to 30", "reset my entries", "download my ledger".
+  - *Display:* "dark mode", "make the text bigger", "turn off hands-free", "mute".
+  - *Before you have a household:* the welcome screen has a mic. Say "try the demo", "join HISSA 2 0 4 8", or "create a household" and answer a few spoken questions.
+  - A floating mic on every screen means you never have to go back to the Talk tab.
+  - Anything with a real effect (adding a member, calling, sending, clearing, changing the share) shows a confirmation card and waits for "yes" or "no". Typing and tapping still work everywhere.
 - **Accessible by design**: large touch targets, adjustable text size, light/dark themes, screen-reader labels, reduced-motion support, hands-free mode.
 
 ### Languages
@@ -100,6 +108,7 @@ All household routes are under `/api/households/{code}`. Interactive docs: `/doc
 | `POST .../undo`, `POST .../reset` | Undo last entry; reset demo |
 | `POST .../official` | Demo tool: simulate a shop record |
 | `GET .../grievance`, `GET .../export.csv` | Complaint summary; CSV export |
+| `POST /api/welcome/command` | Spoken onboarding before a household exists |
 | `POST /api/stt`, `POST /api/tts` | Server speech-to-text (AI) and neural TTS |
 
 Inputs are validated and rate-limited; quantities are capped, and every write is transactional.
@@ -113,13 +122,15 @@ app/
 ├── rules.py     Deterministic multilingual parser (the money-critical path)
 ├── ai.py        Optional Groq/Gemini LLM + Whisper STT, model chain, circuit breakers, cache, guardrails
 ├── chat.py      Offline small talk and safe arithmetic (no AI needed)
+├── commands.py  Voice commands for the whole app (members, helpline, language, quota, settings) in 8 languages
+├── welcome.py   Spoken onboarding: demo, join by code, create a household
 ├── tts.py       Neural TTS with cache and fail-soft fallback
 ├── store.py     SQLite ledger: households, entitlements, reconcile, insights, undo, grievance, CSV
 ├── langs.py     8-language reply templates and name tables
 ├── kb.py        Curated help notes and helpline numbers
 ├── config.py    Environment settings
 └── static/      Vanilla JS/CSS UI (index.html, styles.css, js/app|voice|views|i18n|api, self-hosted fonts)
-tests/           150 tests: parser, languages, ledger, API, AI guardrails, chat and maths, frontend assets
+tests/           204 tests: parser, languages, ledger, API, AI guardrails, chat and maths, frontend assets
 ```
 
 - **Frontend:** HTML, CSS and vanilla JavaScript, no build step, no CDN (fonts are self-hosted), works offline once loaded.

@@ -173,7 +173,21 @@ export function help() {
     <div class="trust">${icon('info')}<p>${t('help_note')} ${t('trust_line')}</p></div>`;
 }
 
+const CMD_CARDS = {
+  add_member: ['ct_add_member', 'cb_add_member', 'plus'], call: ['ct_call', 'cb_call', 'phone'], whatsapp: ['ct_whatsapp', 'cb_whatsapp', 'whatsapp'],
+  entitlement: ['ct_entitlement', 'cb_entitlement', 'check'], reset: ['ct_reset', 'cb_reset', 'undo'],
+};
+
 export function pending(d, kind, loc) {
+  if (CMD_CARDS[kind]) {
+    const [title, button, ic] = CMD_CARDS[kind];
+    const who = kind === 'add_member' && d.person
+      ? `<dl class="meta"><div><dt>${t('name')}</dt><dd>${esc(d.person.name)}</dd></div><div><dt>${t('place')}</dt><dd>${esc(d.person.location)}</dd></div></dl>` : '';
+    return `<div class="pending-head"><span class="pending-icon">${icon(ic)}</span><div><strong>${esc(t(title))}</strong><small>${t('confirm_sub')}</small></div></div>
+    <p class="cmd-summary">${esc(d.summary || '')}</p>${who}
+    <div class="actions"><button class="btn primary" data-action="confirm">${icon(ic)} ${esc(t(button))}</button><button class="btn quiet" data-action="cancel">${t('cancel_btn')}</button></div>
+    <p class="hint">${t('say_yes_no')}</p>`;
+  }
   const title = { collection: t('confirm_title'), undo: t('undo_title'), correction: t('fix_title') }[kind] || t('confirm_title');
   const yes = { collection: t('confirm_btn'), undo: t('remove_btn'), correction: t('change_btn') }[kind];
   const warn = (d.warnings || []).map((w) => `<div class="warnbox">${icon('alert')}<span>${w.id === 'over' ? t('ins_over', { grain: esc(grainTitle(w.commodity)), over: fmt(w.over) }) : '!'}</span></div>`).join('');

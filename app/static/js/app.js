@@ -8,7 +8,7 @@ const $ = (sel, root = document) => root.querySelector(sel);
 const KEY = 'hissa.v2';
 const S = {
   cfg: { languages: [], demo_code: 'HISSA-2048', capabilities: {}, demo_tools: true, grains: {} },
-  session: null, state: null, pending: null, partial: null, history: [], tab: 'overview', filter: 'all', orb: 'idle', busy: false,
+  session: null, state: null, pending: null, partial: null, history: [], wPartial: null, wPending: null, tab: 'overview', filter: 'all', orb: 'idle', busy: false,
   replyId: 0, lastEvent: 0, notice: '', ai: { used: false },
   settings: { theme: 'auto', ts: 1, voice: 'natural', listen: 'auto', hf: true },
 };
@@ -91,6 +91,7 @@ function renderChrome() {
   nav.hidden = !S.state;
   nav.innerHTML = NAV.map(([id, ic, key]) => `<button data-action="go" data-view="${id}" aria-label="${t(key)}" ${currentView() === id ? 'aria-current="page"' : ''}>${V.icon(ic)}<span>${t(key)}</span></button>`).join('');
   renderOrb();
+  $('#fab').hidden = !S.state || currentView() === 'talk';
 }
 
 function renderHero() {
@@ -126,7 +127,7 @@ function animateCounts() {
 }
 
 function renderChips() {
-  const chips = [['chip_collect', 'I collected 10 kg rice'], ['chip_left', 'how much ration is left'], ['chip_undo', 'undo the last entry'], ['chip_problem', 'the shopkeeper gave less ration'], ['chip_entitle', 'what is our monthly quota']];
+  const chips = [['chip_collect', 'I collected 10 kg rice'], ['chip_left', 'how much ration is left'], ['chip_undo', 'undo the last entry'], ['chip_problem', 'the shopkeeper gave less ration'], ['chip_entitle', 'what is our monthly quota'], ['chip_caps', 'what can you do']];
   $('#chips').innerHTML = chips.map(([k, say]) => `<button type="button" data-action="chip" data-say="${V.esc(say)}" data-label="${V.esc(t(k))}">${V.esc(t(k))}</button>`).join('');
 }
 
@@ -178,17 +179,28 @@ function setReply(text, ai = { used: false }) {
   bubble.style.animation = 'none'; void bubble.offsetWidth; bubble.style.animation = '';
 }
 const setTranscript = (text) => { const el = $('#transcript'); el.textContent = text; el.closest('.bubble').classList.toggle('hidden', !text); };
-const setStatus = (text) => { $('#statusLine').textContent = text || ''; };
+const setStatus = (text) => {
+  $('#statusLine').textContent = text || '';
+  const w = $('#wStatus');
+  if (w && !$('#welcome').hidden && text) w.textContent = text;
+};
 
 function renderOrb() {
   const orb = $('#orb');
   orb.dataset.state = S.orb;
+  const waiting = S.pending || S.partial || S.wPartial || S.wPending;
   const label = {
-    idle: t('speak_tap'), listening: S.pending || S.partial ? t('say_yes_no') : t('listening'), thinking: t('thinking'), speaking: t('speaking'),
+    idle: t('speak_tap'), listening: waiting ? t('say_yes_no') : t('listening'), thinking: t('thinking'), speaking: t('speaking'),
   }[S.orb];
   $('#orbLabel').textContent = label;
   orb.setAttribute('aria-label', S.orb === 'listening' ? t('tap_stop') : label);
   orb.setAttribute('aria-pressed', String(S.orb === 'listening'));
+  // The same voice state is mirrored on the welcome mic and the floating mic used on other screens.
+  const wMic = $('#wMic');
+  if (wMic) { wMic.dataset.state = S.orb; $('#wMicLabel').textContent = S.orb === 'idle' ? t('w_speak') : label; }
+  const fab = $('#fab');
+  fab.dataset.state = S.orb;
+  fab.setAttribute('aria-label', S.orb === 'listening' ? t('tap_stop') : t('speak_tap'));
 }
 function setOrb(state) { S.orb = state; renderOrb(); }
 
@@ -247,7 +259,9 @@ function showWelcome(error = '') {
   $('#welcomeBody').innerHTML = `<img class="welcome-logo" src="/static/logo.svg" alt="" width="84" height="84">
     <h1><b>HISSA<i>.</i></b>${t('welcome_title')}</h1><p>${t('welcome_sub')}</p>
     <div><p class="eyebrow" style="color:rgba(255,255,255,.7);margin-bottom:.5rem">${t('choose_language')}</p><div class="lang-grid" id="welcomeLangs">${langGrid(getLang(), 'w-lang')}</div></div>
-    <div class="cta"><button class="btn primary" data-action="w-demo">${t('try_demo')}</button><button class="btn quiet" data-action="w-create">${t('create_hh')}</button>
+    <div class="cta"><button class="btn primary mic-cta" id="wMic" type="button" data-action="w-voice" data-state="idle">${V.icon('mic')}<span id="wMicLabel">${t('w_speak')}</span></button>
+      <p class="w-hint">${t('w_hint')}</p><p class="w-status" id="wStatus" aria-live="polite"></p><p class="w-reply" id="wReply" aria-live="polite"></p>
+      <button class="btn quiet" data-action="w-demo">${t('try_demo')}</button><button class="btn quiet" data-action="w-create">${t('create_hh')}</button>
       <form class="join-row" data-form="join"><input name="code" placeholder="${t('join_ph')}" maxlength="20" autocomplete="off" aria-label="${t('join_hh')}"><button class="btn quiet" type="submit">${t('join_go')}</button></form>
       <p class="err" id="welcomeErr" role="alert">${V.esc(error)}</p></div>
     <p class="trust-line">${V.icon('shield')} ${t('trust_line')}</p>`;
@@ -307,7 +321,7 @@ async function openGrievance(category = 'other', pack = null) {
 async function enter(houseCode, memberId = null) {
   const state = await api.get(`/api/households/${encodeURIComponent(houseCode)}/state`);
   S.session = { code: state.household.code, memberId: memberId || (S.session && S.session.code === state.household.code ? S.session.memberId : null) || state.members[0].id };
-  S.pending = null; S.partial = null; S.history = [];
+  S.pending = null; S.partial = null; S.history = []; S.wPartial = null; S.wPending = null;
   $('#welcome').hidden = true;
   $('#app').hidden = false;
   S.state = state;
@@ -344,10 +358,14 @@ const listener = new Listener({
   aiLang: () => getLang(),
   onState: (s) => { if (s === 'idle') { if (S.orb !== 'speaking' && !S.busy) setOrb('idle'); } else setOrb(s); },
   onInterim: (text) => setTranscript(text),
-  onFinal: (text) => { setTranscript(text); runTranscript(text); },
+  onFinal: (text) => {
+    if (!$('#welcome').hidden) { runWelcome(text); return; }
+    setTranscript(text); runTranscript(text);
+  },
   onError: (key) => {
     // In hands-free mode a silent timeout just means "not answered yet": keep the confirmation and say how to answer.
-    setStatus((key === 'err_no_speech' && (S.pending || S.partial)) ? t('say_yes_no') : t(key));
+    const waiting = S.pending || S.partial || S.wPartial || S.wPending;
+    setStatus((key === 'err_no_speech' && waiting) ? t('say_yes_no') : t(key));
     if (key === 'err_mic_blocked' || key === 'err_no_recog' || key === 'err_insecure') toast(t(key), 6000);
     if (matchMedia('(pointer:fine)').matches) $('#textInput').focus({ preventScroll: true });
   },
@@ -383,7 +401,45 @@ async function speakReply(text, lang) {
   S.lastReplyLang = lang;
   await speaker.say(text, lang);
   if (id !== S.replyId || !S.settings.hf || listener.active || S.busy) return;
-  if (S.pending || S.partial) setTimeout(() => { if (id === S.replyId && !listener.active && S.orb === 'idle') startListening(); }, 250);
+  if (S.pending || S.partial || S.wPartial || S.wPending) setTimeout(() => { if (id === S.replyId && !listener.active && S.orb === 'idle') startListening(); }, 250);
+}
+
+// ───────────────────────────── voice onboarding (before a household exists) ─────────────────────────────
+function wShow(text) { const el = $('#wReply'); if (el) el.textContent = text; }
+
+async function runWelcome(text) {
+  text = String(text || '').trim();
+  if (!text || S.busy) return;
+  S.busy = true;
+  setOrb('thinking');
+  const heard = $('#wStatus');
+  if (heard) heard.textContent = `“${text}”`;
+  try {
+    const resp = await api.post('/api/welcome/command', { transcript: text, language: getLang(), context: { partial: S.wPartial, pending: S.wPending } }, { timeout: 20000 });
+    S.wPartial = resp.partial; S.wPending = resp.pending;
+    const a = resp.action;
+    if (a && a.type === 'language') { setLang(a.language); save(); showWelcome(); }
+    wShow(resp.response);
+    S.busy = false;
+    if (a && a.type === 'demo') { speakReply(resp.response, resp.lang); await actions['w-demo'](); return; }
+    if (a && a.type === 'join') { speakReply(resp.response, resp.lang); await joinCode(a.code); return; }
+    if (a && a.type === 'focus_join') { const input = $('.join-row input'); if (input) input.focus(); }
+    if (a && a.type === 'created') {
+      S.wPartial = null; S.wPending = null;
+      await enter(a.code, a.member_id);
+      setReply(resp.response);
+      goView('family');
+      toast(a.code, 8000);
+    }
+    speakReply(resp.response, resp.lang || getLang());
+  } catch (err) {
+    S.busy = false;
+    wShow(errText(err));
+    setStatus(errText(err));
+  } finally {
+    S.busy = false;
+    if (S.orb === 'thinking') setOrb('idle');
+  }
 }
 
 async function runTranscript(text, { display } = {}) {
@@ -409,8 +465,43 @@ async function runTranscript(text, { display } = {}) {
   }
 }
 
+// What the screen does for spoken commands: switch speaker, change display, call, open WhatsApp, share, download.
+const TEXT_STEPS = [1, 1.12, 1.25];
+
+function applyVoiceSetting(s) {
+  if (s.theme) S.settings.theme = s.theme;
+  if (s.ts === 'up' || s.ts === 'down') {
+    const at = Math.max(0, TEXT_STEPS.indexOf(S.settings.ts));
+    S.settings.ts = TEXT_STEPS[Math.min(TEXT_STEPS.length - 1, Math.max(0, at + (s.ts === 'up' ? 1 : -1)))];
+  }
+  if (typeof s.hf === 'boolean') S.settings.hf = s.hf;
+  if (s.voice) S.settings.voice = s.voice;
+  applySettings(); save(); renderChrome();
+  if (s.voice === 'off') speaker.stop();
+}
+
+function switchLanguage(codeValue) {
+  setLang(codeValue);
+  save();
+  renderChrome(); renderHero(); renderPanels(); renderChips(); renderThread();
+}
+
+function runUi(ui) {
+  if (!ui) return null;
+  if (ui.member_id && S.session) { S.session.memberId = ui.member_id; save(); renderHero(); renderPanels(); }
+  if (ui.setting) applyVoiceSetting(ui.setting);
+  if (ui.toast) toast(ui.toast, 7000);
+  if (ui.download && S.session) window.location.href = `/api/households/${encodeURIComponent(code())}/export.csv`;
+  if (ui.share) actions.share();
+  // Calls and WhatsApp leave the page, so they wait until HISSA has finished speaking.
+  if (ui.call) return () => { toast(ui.call, 6000); window.location.href = `tel:${ui.call}`; };
+  if (ui.open) return () => { window.location.href = ui.open; };
+  return null;
+}
+
 function applyResponse(resp) {
   if (resp.state) applyState(resp.state);
+  if (resp.ui && resp.ui.language) switchLanguage(resp.ui.language);
   if (resp.draft) { S.pending = resp.draft; S.partial = null; }
   else if (resp.keep_pending) { /* keep the current confirmation open */ }
   else if (resp.partial) { S.partial = resp.partial; S.pending = null; }
@@ -418,9 +509,14 @@ function applyResponse(resp) {
   setReply(resp.response, resp.ai || { used: false });
   renderPending();
   if (resp.intent === 'saved' || resp.intent === 'undone') { vibrate([20, 40, 20]); setStatus(''); }
+  // A confirmation must be visible, and an answer given from another screen still reaches the user.
+  if (resp.draft && currentView() !== 'talk') goView('talk');
+  else if (currentView() !== 'talk') toast(resp.response, 6000);
   if (resp.ui && resp.ui.view) goView(resp.ui.view);
   if (resp.sheet && resp.sheet.type === 'grievance') openGrievance(resp.sheet.pack.category, resp.sheet.pack);
-  speakReply(resp.response, resp.lang || getLang());
+  const after = runUi(resp.ui);
+  const speaking = speakReply(resp.response, resp.lang || getLang());
+  if (after) speaking.then(() => setTimeout(after, 300));
   if (resp.draft) $('#pending').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
@@ -462,6 +558,8 @@ async function refresh() {
 }
 
 const actions = {
+  'w-voice': () => onOrb(),
+  fab: () => onOrb(),
   'w-lang': (el) => { setLanguage(el.dataset.code); },
   'w-demo': () => enter(S.cfg.demo_code, 'ramesh').catch((e) => showWelcome(errText(e))),
   'w-create': () => createSheet(),

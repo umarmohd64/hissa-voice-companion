@@ -59,6 +59,8 @@ const EN = {
   live_update: '{who} updated the family account',
   thread_title: 'Earlier in this chat', thread_clear: 'New conversation', who_you: 'You', who_hissa: 'HISSA', convo_cleared: 'Started a new conversation.', err_stt_slow: 'The voice service is busy. Please tap the mic again, or type.',
   err_insecure: 'The microphone only works on a secure (https) link. Open the https address of this app, or type below.',
+  ct_add_member: 'Add family member', ct_call: 'Call the helpline', ct_whatsapp: 'Send on WhatsApp', ct_entitlement: 'Change monthly share', ct_reset: 'Clear my entries', cb_add_member: 'Add member', cb_call: 'Call now', cb_whatsapp: 'Open WhatsApp', cb_entitlement: 'Update share', cb_reset: 'Clear entries', w_speak: 'Speak to start', w_hint: 'Say: try the demo, create a household, or join with a code.', fab_label: 'Speak',
+  chip_caps: 'What can I say?',
 };
 
 const HI = {
@@ -120,6 +122,8 @@ const HI = {
   live_update: '{who} ने परिवार का खाता अपडेट किया',
   thread_title: 'इस बातचीत में पहले', thread_clear: 'नई बातचीत', who_you: 'आप', who_hissa: 'हिस्सा', convo_cleared: 'नई बातचीत शुरू हुई।', err_stt_slow: 'आवाज़ सेवा व्यस्त है। कृपया माइक फिर दबाएँ, या लिखें।',
   err_insecure: 'माइक सिर्फ़ सुरक्षित (https) लिंक पर चलता है। ऐप का https पता खोलें, या नीचे लिखें।',
+  ct_add_member: 'परिवार में सदस्य जोड़ें', ct_call: 'हेल्पलाइन पर कॉल', ct_whatsapp: 'व्हाट्सऐप पर भेजें', ct_entitlement: 'मासिक हिस्सा बदलें', ct_reset: 'मेरी प्रविष्टियाँ साफ़ करें', cb_add_member: 'सदस्य जोड़ें', cb_call: 'अभी कॉल करें', cb_whatsapp: 'व्हाट्सऐप खोलें', cb_entitlement: 'हिस्सा बदलें', cb_reset: 'साफ़ करें', w_speak: 'बोलकर शुरू करें', w_hint: 'बोलिए: डेमो आज़माओ, परिवार बनाओ, या कोड से जुड़ो।', fab_label: 'बोलिए',
+  chip_caps: 'मैं क्या बोल सकता हूँ?',
 };
 
 const MR = {
@@ -181,6 +185,8 @@ const MR = {
   live_update: '{who} यांनी कुटुंबाचे खाते अद्ययावत केले',
   thread_title: 'या संभाषणात आधी', thread_clear: 'नवे संभाषण', who_you: 'तुम्ही', who_hissa: 'हिस्सा', convo_cleared: 'नवे संभाषण सुरू झाले.', err_stt_slow: 'आवाज सेवा व्यस्त आहे. कृपया माइक पुन्हा दाबा, किंवा लिहा.',
   err_insecure: 'माइक फक्त सुरक्षित (https) लिंकवर चालतो. अॅपचा https पत्ता उघडा, किंवा खाली लिहा.',
+  ct_add_member: 'कुटुंबात सदस्य जोडा', ct_call: 'हेल्पलाइनला कॉल', ct_whatsapp: 'व्हॉट्सअॅपवर पाठवा', ct_entitlement: 'मासिक हिस्सा बदला', ct_reset: 'माझ्या नोंदी साफ करा', cb_add_member: 'सदस्य जोडा', cb_call: 'आत्ता कॉल करा', cb_whatsapp: 'व्हॉट्सअॅप उघडा', cb_entitlement: 'हिस्सा बदला', cb_reset: 'साफ करा', w_speak: 'बोलून सुरू करा', w_hint: 'म्हणा: डेमो वापरून पहा, कुटुंब तयार करा, किंवा कोडने जोडा.', fab_label: 'बोला',
+  chip_caps: 'मी काय बोलू शकतो?',
 };
 
 // Core voice flow only; every other key falls back to English.

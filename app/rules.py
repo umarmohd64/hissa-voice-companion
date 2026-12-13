@@ -442,6 +442,7 @@ class Parsed:
     multi_loc: bool = False
     confident: bool = False
     on_topic: bool = True
+    cmd: Optional[dict] = None
 
 
 def problem_category(text: str) -> str:

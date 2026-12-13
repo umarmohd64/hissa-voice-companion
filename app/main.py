@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Res
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import ai, config, dialog, store, tts
+from . import ai, config, dialog, store, tts, welcome
 from .langs import COMMODITIES, GRAIN_NAMES, LANGS
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -89,6 +89,12 @@ class CommandIn(BaseModel):
 class ConfirmIn(BaseModel):
     draft: dict
     language: str = "hi"
+
+
+class WelcomeIn(BaseModel):
+    transcript: str = Field(min_length=1, max_length=300)
+    language: str = "hi"
+    context: Optional[dict[str, Any]] = None
 
 
 class UndoIn(BaseModel):
@@ -178,6 +184,14 @@ def put_entitlements(code: str, body: dict[str, float]):
     _household(code)
     store.set_entitlements(code, body)
     return store.get_state(code)
+
+
+@app.post("/api/welcome/command", dependencies=[Depends(limit_command)])
+def welcome_command(request: Request, body: WelcomeIn):
+    pending = (body.context or {}).get("pending")
+    if isinstance(pending, dict) and pending.get("kind") == "create":
+        limit_create(request)
+    return welcome.handle(body.transcript, body.language, body.context)
 
 
 @app.post("/api/households/{code}/command", dependencies=[Depends(limit_command)])
